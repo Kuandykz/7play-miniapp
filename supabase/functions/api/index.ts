@@ -1,13 +1,11 @@
 // 7PLAY Mini App — единая точка входа для экрана Mini App.
 // Каждый запрос: POST { action, initData, ...параметры }.
 // Подпись Telegram проверяется на каждом запросе; в базу ходим с service_role.
-import { createClient } from "npm:@supabase/supabase-js@2";
 import { phoneFromContact, TgUser, userFromInitData } from "./tg.ts";
+import { ApiError, db, Me } from "./shared.ts";
+import { matchActions } from "./matches.ts";
 
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-  auth: { persistSession: false },
-});
 
 const ALLOWED_ORIGINS = ["https://kuandykz.github.io"];
 
@@ -19,12 +17,6 @@ function cors(req: Request): Record<string, string> {
     "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info",
     "Vary": "Origin",
   };
-}
-
-class ApiError extends Error {
-  constructor(public code: string, message: string, public status = 400) {
-    super(message);
-  }
 }
 
 // ---------- Дивизион по анкете: берём более высокий из двух показателей ----------
@@ -233,7 +225,13 @@ Deno.serve(async (req) => {
     if (!tg) return json({ error: "auth", message: "Откройте приложение через бота 7PLAY в Telegram" }, 401);
     const p = await playerByTg(tg.id);
     if (p?.banned) return json({ error: "banned", message: "Доступ ограничен. Обратитесь к администратору клуба" }, 403);
-    const fn = actions[String(body.action)];
+    const action = String(body.action);
+    if (matchActions[action]) {
+      if (!p) return json({ error: "no_profile", message: "Сначала создайте профиль" }, 404);
+      const { data: me } = await db.from("players").select("id, nick, division, club_id, tg_id").eq("id", p.id).single();
+      return json({ ok: true, ...(await matchActions[action](me as Me, body) as object) });
+    }
+    const fn = actions[action];
     if (!fn) return json({ error: "action" }, 400);
     return json({ ok: true, ...(await fn({ tg, body }) as object) });
   } catch (e) {

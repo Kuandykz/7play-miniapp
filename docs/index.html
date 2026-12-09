@@ -50,6 +50,19 @@ input:focus,select:focus{border-color:var(--or)}
 @keyframes s{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:16px;right:16px;bottom:90px;max-width:488px;margin:0 auto;background:#fff;color:var(--bg);border-radius:18px;padding:14px 16px;font-weight:800;font-size:14px;z-index:9;display:none}
 .soon{opacity:.75}
+.lst{display:flex;flex-direction:column;gap:10px}
+.mrow{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.mrow .vs{font-weight:900;font-size:16px}
+.st{font-size:11px;font-weight:900;text-transform:uppercase;border-radius:99px;padding:4px 10px;background:#26262b;color:#fff;white-space:nowrap}
+.st.go{background:linear-gradient(90deg,var(--or),var(--or2))}.st.ok{background:#1f3a2a;color:var(--ok)}.st.bad{background:#3a1f1f;color:var(--err)}
+.btn.sm{padding:11px;font-size:13px;margin-top:10px}
+.two{display:flex;gap:8px}.two .btn{flex:1}
+.chat{background:#0B0B0D;border:2px solid #2c2c33;border-radius:18px;padding:10px;height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.msg{font-weight:600;font-size:14px;line-height:1.35;word-break:break-word}.msg b{color:var(--or)}.msg.sys{color:var(--mut);font-size:12px}
+.msg a{color:var(--or2)}
+.score{display:flex;align-items:center;gap:8px}.score input{text-align:center;font-weight:900;font-size:22px}
+.back{background:none;border:0;color:var(--mut);font:800 13px Montserrat,sans-serif;text-transform:uppercase;padding:6px 0}
+
 </style>
 </head>
 <body>
@@ -103,7 +116,7 @@ function go(tab) {
     tg?.openLink ? tg.openLink(`${CASES}?club=${club}&src=miniapp`) : window.open(`${CASES}?club=${club}&src=miniapp`);
     return;
   }
-  state.tab = tab; render();
+  clearInterval(poll); state.tab = tab; render();
 }
 
 // ---------- Анкета ----------
@@ -186,6 +199,7 @@ function profileScreen() {
     <div class="stat"><b>${wr}</b><span>Побед</span></div>
     <div class="stat"><b>${one.best_streak || 0}</b><span>Серия</span></div>
   </div>
+  <h2>Команда 2v2</h2><div id="teams"><div class="sub">…</div></div>
   <button class="btn ghost" id="edit">Изменить анкету</button>`;
 }
 
@@ -236,6 +250,136 @@ function editScreen() {
   };
 }
 
+
+// ---------- Вызовы ----------
+const STATUS = { open: ["Открытый", "go"], pending: ["Ждёт ответа", ""], accepted: ["Играем", "go"], reported: ["Ждёт подтверждения", ""], confirmed: ["Сыгран", "ok"], disputed: ["Спор", "bad"], forfeit: ["Техпоражение", "bad"], cancelled: ["Отменён", "bad"] };
+const when = (iso) => iso ? new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "сейчас";
+function vsLine(m) { return `${esc(m.a?.name || "?")} <span class="o">vs</span> ${esc(m.b?.name || (m.status === "open" ? "любой соперник" : "?"))}`; }
+function mrow(m) {
+  const [t, c] = STATUS[m.status] || [m.status, ""];
+  const res = m.status === "confirmed" && m.score_a != null ? ` · ${m.score_a}:${m.score_b}` : "";
+  return `<div class="mrow" onclick="openMatch('${m.id}')"><div class="row"><div class="vs">${vsLine(m)}</div><span class="st ${c}">${t}</span></div>
+  <div class="sub">${m.format} · ${when(m.scheduled_at)}${m.open_division ? " · " + DIV[m.open_division] : ""}${res}</div></div>`;
+}
+async function fightScreen() {
+  $("#app").innerHTML = `${LOGO}<h1>Вызовы</h1><div class="spin"></div>` + nav();
+  let d; try { d = await api("matches_list"); } catch (e) { return toast(e.message); }
+  if (state.tab !== "fight") return;
+  const active = d.mine.filter((m) => ["pending", "accepted", "reported", "disputed", "open"].includes(m.status));
+  const done = d.mine.filter((m) => !active.includes(m)).slice(0, 10);
+  $("#app").innerHTML = `${LOGO}<h1>Вызовы</h1>
+  <p class="sub">Матч на FASTCUP засчитывается, только если все игроки в клубе 7PLAY. За вызовы — рейтинг Elo.</p>
+  <button class="btn" onclick="newChallenge()">Бросить вызов</button>
+  <h2>Мои матчи</h2><div class="lst">${active.map(mrow).join("") || '<div class="sub">Пока нет активных матчей</div>'}</div>
+  <h2>Открытые вызовы</h2><div class="lst">${d.open.map(mrow).join("") || '<div class="sub">Никто не ищет соперника. Брось открытый вызов — его увидят все игроки твоего уровня.</div>'}</div>
+  ${done.length ? `<h2>История</h2><div class="lst">${done.map(mrow).join("")}</div>` : ""}` + nav();
+}
+function newChallenge() {
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('fight')">← Назад</button><h1>Новый вызов</h1>
+  <div class="card">
+    <label>Формат</label><div class="seg" id="fmt"><button data-v="1v1" class="on">1v1</button><button data-v="2v2">2v2</button></div>
+    <label>Соперник</label><input id="opp" placeholder="Ник — или пусто для открытого вызова" autocomplete="off">
+    <div class="hint" id="oppHint">Открытый вызов увидят игроки твоего и соседнего дивизиона</div>
+    <label>Когда</label><div class="seg" id="tm"><button data-v="now" class="on">Сейчас</button><button data-v="later">Позже</button></div>
+    <input id="dt" type="datetime-local" style="display:none;margin-top:8px">
+    <div class="hint">Матч засчитается, если все в клубе. Забронируй ПК заранее в Langame.</div>
+  </div>
+  <button class="btn" id="send">Отправить вызов</button>`;
+  let fmt = "1v1", tm = "now";
+  const seg = (id, cb) => document.querySelectorAll(`#${id} button`).forEach((b) => b.onclick = () => { document.querySelectorAll(`#${id} button`).forEach((x) => x.classList.toggle("on", x === b)); cb(b.dataset.v); });
+  seg("fmt", (v) => fmt = v);
+  seg("tm", (v) => { tm = v; $("#dt").style.display = v === "later" ? "block" : "none"; });
+  let t; $("#opp").oninput = () => { clearTimeout(t); const q = $("#opp").value.trim(); if (q.length < 2) return;
+    t = setTimeout(async () => { try { const r = await api("players_search", { q });
+      $("#oppHint").innerHTML = r.players.length ? r.players.map((p) => `<a href="#" onclick="$('#opp').value='${esc(p.nick)}';return false" style="color:#fff;margin-right:10px">${esc(p.nick)}</a>`).join("") : "Не найдено"; } catch (_) {} }, 350); };
+  $("#send").onclick = async () => {
+    const opp = $("#opp").value.trim(); let w = null;
+    if (tm === "later") { if (!$("#dt").value) return toast("Укажи время"); w = new Date($("#dt").value).toISOString(); }
+    try { const r = await api("challenge_create", { format: fmt, opponent: opp || null, when: w }); haptic("success"); toast(opp ? "Вызов отправлен" : "Открытый вызов опубликован"); openMatch(r.match.id); }
+    catch (e) { haptic("error"); toast(e.message); }
+  };
+}
+
+let poll = null;
+async function openMatch(id) {
+  clearInterval(poll); state.match = { id, last: 0 };
+  $("#app").innerHTML = `${LOGO}<div class="spin"></div>`;
+  try { const r = await api("match_get", { match_id: id }); renderMatch(r.match, r.messages); }
+  catch (e) { toast(e.message); go("fight"); }
+}
+function linkify(t) { return esc(t).replace(/(https:\/\/[^\s<]+)/g, '<a href="#" onclick="tg?.openLink ? tg.openLink(\'$1\') : window.open(\'$1\');return false">$1</a>'); }
+function addMessages(list) {
+  const box = $("#chat"); if (!box) return;
+  for (const m of list) {
+    if (m.id <= state.match.last) continue; state.match.last = m.id;
+    const div = document.createElement("div"); div.className = "msg" + (m.nick ? "" : " sys");
+    div.innerHTML = m.nick ? `<b>${esc(m.nick)}:</b> ${linkify(m.body)}` : linkify(m.body);
+    box.appendChild(div);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+function renderMatch(m, messages) {
+  const [t, c] = STATUS[m.status] || [m.status, ""];
+  const can = m.can;
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('fight')">← Вызовы</button>
+  <div class="card"><div class="row"><div class="vs" style="font-weight:900;font-size:20px">${vsLine(m)}</div><span class="st ${c}">${t}</span></div>
+  <div class="sub" style="margin-top:6px">${m.format} · ${when(m.scheduled_at)}${m.a ? " · " + m.a.members.map(esc).join(", ") : ""}${m.b ? " vs " + m.b.members.map(esc).join(", ") : ""}</div>
+  ${m.score_a != null ? `<div style="font-weight:900;font-size:30px;margin-top:8px">${m.score_a} : ${m.score_b}</div>` : ""}
+  ${m.note ? `<div class="hint ${m.status === "confirmed" && m.rated ? "ok" : "err"}">${esc(m.note)}</div>` : ""}
+  ${m.room ? `<button class="btn sm" onclick="tg?.openLink('${esc(m.room)}')">Комната FASTCUP</button>` : ""}
+  </div>
+  <div id="acts">
+  ${can.accept ? `<button class="btn" onclick="act('challenge_accept')">Принять вызов</button>` : ""}
+  ${can.decline ? `<button class="btn ghost" onclick="act('challenge_decline')">Отказаться</button>` : ""}
+  ${can.cancel ? `<button class="btn ghost" onclick="act('challenge_decline')">Отменить вызов</button>` : ""}
+  ${can.room && !m.room ? `<div class="card"><label>Ссылка на комнату FASTCUP</label><input id="room" placeholder="https://cs2.fastcup.net/…"><button class="btn sm" onclick="act('match_room',{url:$('#room').value.trim()})">Отправить сопернику</button></div>` : ""}
+  ${can.report ? `<div class="card"><label>Результат: ${esc(m.a.name)} : ${esc(m.b.name)}</label>
+     <div class="score"><input id="sa" inputmode="numeric" placeholder="13"><b>:</b><input id="sb" inputmode="numeric" placeholder="9"></div>
+     <label>Ссылка на матч FASTCUP</label><input id="murl" placeholder="https://cs2.fastcup.net/matches/…">
+     <button class="btn sm" onclick="act('match_report',{score_a:+$('#sa').value,score_b:+$('#sb').value,url:$('#murl').value.trim()})">Сообщить результат</button></div>` : ""}
+  ${can.confirm ? `<div class="two"><button class="btn" onclick="act('match_confirm')">Подтвердить</button><button class="btn ghost" onclick="dispute()">Оспорить</button></div>` : ""}
+  </div>
+  ${can.chat ? `<h2>Чат матча</h2><div class="chat" id="chat"></div>
+  <div class="row" style="margin-top:8px"><input id="msg" placeholder="Сообщение…" maxlength="1000"><button class="btn sm" style="width:auto;margin:0;padding:13px 18px" onclick="send()">➤</button></div>` : ""}`;
+  addMessages(messages || []);
+  $("#msg")?.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
+  clearInterval(poll);
+  if (can.chat && !["confirmed", "cancelled"].includes(m.status)) poll = setInterval(async () => {
+    if (!$("#chat")) return clearInterval(poll);
+    try { const r = await api("match_get", { match_id: m.id, after: state.match.last });
+      if (r.match.status !== m.status) return renderMatch(r.match, []); addMessages(r.messages); } catch (_) {}
+  }, 4000);
+}
+async function act(action, extra = {}) {
+  try { const r = await api(action, { match_id: state.match.id, ...extra }); haptic("success"); state.match.last = 0; renderMatch(r.match, r.messages); }
+  catch (e) { haptic("error"); toast(e.message); }
+}
+async function send() {
+  const v = $("#msg").value.trim(); if (!v) return; $("#msg").value = "";
+  try { const r = await api("match_message", { match_id: state.match.id, body: v, after: state.match.last }); addMessages(r.messages); } catch (e) { toast(e.message); }
+}
+function dispute() {
+  $("#acts").innerHTML = `<div class="card"><label>Почему результат неверный?</label><input id="why" maxlength="500" placeholder="Например: счёт 9:13, а не 13:9">
+  <button class="btn sm" onclick="act('match_dispute',{reason:$('#why').value.trim()})">Оспорить</button><button class="btn ghost sm" onclick="openMatch(state.match.id)">Назад</button></div>`;
+}
+function ask(text, cb) { tg?.showConfirm ? tg.showConfirm(text, (ok) => ok && cb()) : (confirm(text) && cb()); }
+
+// ---------- Команда 2v2 (в профиле) ----------
+async function teamsBlock() {
+  const box = $("#teams"); if (!box) return;
+  let r; try { r = await api("team_list"); } catch (_) { return; }
+  const t = r.teams.filter((x) => x.format === "2v2");
+  box.innerHTML = t.length ? t.map((x) => `<div class="card"><div class="row"><b style="font-size:18px">${esc(x.name)}</b><span class="st ${x.full ? "ok" : ""}">${x.full ? "Готова" : "Нужен напарник"}</span></div>
+    <div class="sub">${x.members.map((m) => esc(m.nick) + (m.accepted ? "" : " (приглашён)")).join(", ")}</div>
+    ${x.invited ? `<div class="two"><button class="btn sm" onclick="teamAct('team_respond',{team_id:'${x.id}',accept:true})">Вступить</button><button class="btn ghost sm" onclick="teamAct('team_respond',{team_id:'${x.id}',accept:false})">Отказаться</button></div>` : ""}
+    ${x.captain && !x.full && !x.members.some((m) => !m.accepted) ? `<div class="row" style="margin-top:8px"><input id="inv_${x.id}" placeholder="Ник напарника"><button class="btn sm" style="width:auto;margin:0;padding:13px 16px" onclick="teamAct('team_invite',{team_id:'${x.id}',nick:$('#inv_${x.id}').value.trim()})">Позвать</button></div>` : ""}
+    ${!x.invited ? `<button class="back" onclick="ask('Точно?',()=>teamAct('team_leave',{team_id:'${x.id}'}))">${x.captain ? "Удалить команду" : "Выйти из команды"}</button>` : ""}</div>`).join("")
+    : `<div class="card"><div class="sub">Для вызовов 2v2 нужна команда из двух игроков.</div><div class="row" style="margin-top:8px"><input id="tname" placeholder="Название команды"><button class="btn sm" style="width:auto;margin:0;padding:13px 16px" onclick="teamAct('team_create',{name:$('#tname').value.trim()})">Создать</button></div></div>`;
+}
+async function teamAct(action, data) {
+  try { await api(action, data); haptic("success"); teamsBlock(); } catch (e) { haptic("error"); toast(e.message); }
+}
+
 function soonScreen(title, text) {
   return `${LOGO}<h1>${title}</h1><div class="card soon"><div class="sub">${text}</div></div>`;
 }
@@ -244,11 +388,12 @@ function render() {
   if (!state.player) return onboarding();
   let html;
   if (state.tab === "profile") html = profileScreen();
-  else if (state.tab === "fight") html = soonScreen("Вызовы", "Брось вызов 1v1 или 2v2 любому игроку 7PLAY. Раздел откроется в ближайшие дни.");
+  else if (state.tab === "fight") { clearInterval(poll); return fightScreen(); }
   else if (state.tab === "cup") html = soonScreen("Кубки", "Сетка на 8, призы до 10 000 бонусов. Скоро.");
   else html = soonScreen("Рейтинг", "Таблицы игроков по Elo и «Топ месяца» по часам. Скоро.");
   $("#app").innerHTML = html + nav();
   $("#edit")?.addEventListener("click", editScreen);
+  if (state.tab === "profile") teamsBlock();
   $("#phone")?.addEventListener("click", () => {
     if (!tg?.requestContact) return toast("Обновите Telegram, чтобы поделиться контактом");
     tg.requestContact(async (ok, res) => {
@@ -266,7 +411,12 @@ async function start() {
   }
   tg.ready(); tg.expand();
   try { tg.setHeaderColor("#0E0E10"); tg.setBackgroundColor("#0E0E10"); } catch (_) {}
-  try { const r = await api("me"); state.player = r.player; render(); }
+  try {
+    const r = await api("me"); state.player = r.player;
+    const sp = tg.initDataUnsafe?.start_param || new URLSearchParams(location.search).get("startapp") || "";
+    if (r.player && sp.startsWith("match_")) { state.tab = "fight"; return openMatch(sp.slice(6)); }
+    render();
+  }
   catch (e) { $("#app").innerHTML = `${LOGO}<div class="center"><h1>Ошибка</h1><p class="sub">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Обновить</button></div>`; }
 }
 start();
