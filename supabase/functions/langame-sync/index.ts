@@ -156,6 +156,17 @@ Deno.serve(async (req) => {
         (page) => lg(c, "/guests/sessions", { date_from: m0, date_to: ymd(0), page }), (rows) => saveSessions(c, rows));
     } catch (e) { report[`${c.id}_month_err`] = String(e); }
   }
+  // Прошлый месяц — для правила «уровень держится ещё месяц» и «рывка месяца». Раз в сутки.
+  const pm = new Date(Date.now() + 5 * 3600e3); pm.setUTCDate(1); pm.setUTCMonth(pm.getUTCMonth() - 1);
+  const pm0 = pm.toISOString().slice(0, 10);
+  const pm1 = new Date(Date.UTC(pm.getUTCFullYear(), pm.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+  for (const c of list) {
+    if (left() < 10000) break;
+    try {
+      report[`${c.id}_prev`] = await resumable(c, "sessions_prev", 24 * 3600e3,
+        (page) => lg(c, "/guests/sessions", { date_from: pm0, date_to: pm1, page }), (rows) => saveSessions(c, rows));
+    } catch (e) { report[`${c.id}_prev_err`] = String(e); }
+  }
   for (const c of list) {
     if (left() < 10000) break;
     try {
