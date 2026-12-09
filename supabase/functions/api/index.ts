@@ -179,6 +179,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: h });
   const json = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), { status, headers: { ...h, "content-type": "application/json" } });
+  if (req.method === "GET") return json({ ok: true, service: "7play-api", bot_token_set: BOT_TOKEN.length > 20 });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   try {
