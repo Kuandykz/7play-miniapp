@@ -104,21 +104,30 @@ function kzDate(monthsBack = 0): string {
   return d.toISOString().slice(0, 10);
 }
 async function clubStatus(playerId: string) {
-  const [{ data: hNow }, { data: hPrev }, { data: inClub }, list] = await Promise.all([
-    db.rpc("player_month_hours", { p_player: playerId, p_month: kzDate(0) }),
-    db.rpc("player_month_hours", { p_player: playerId, p_month: kzDate(1) }),
+  // Кэшбэк Langame считается по каждому клубу отдельно: показываем лучший клуб игрока.
+  const [{ data: now }, { data: prev }, { data: inClub }, list] = await Promise.all([
+    db.rpc("player_club_hours", { p_player: playerId, p_month: kzDate(0) }),
+    db.rpc("player_club_hours", { p_player: playerId, p_month: kzDate(1) }),
     db.rpc("player_in_club", { p_player: playerId }),
     ranks(),
   ]);
-  const hours = Number(hNow ?? 0), prev = Number(hPrev ?? 0);
-  if (!list.length) return { hours_month: hours, hours_prev: prev, in_club: inClub ?? null, rank: null };
-  const iNow = rankFor(list, hours), iHeld = Math.max(iNow, rankFor(list, prev));
-  const next = list[iNow + 1] ?? null;
+  const prevBy = Object.fromEntries(((prev ?? []) as { club_id: string; hours: number }[]).map((r) => [r.club_id, Number(r.hours)]));
+  const rows = ((now ?? []) as { club_id: string; hours: number }[]).map((r) => {
+    const h = Number(r.hours), ph = prevBy[r.club_id] ?? 0;
+    const iNow = rankFor(list, h), iHeld = Math.max(iNow, rankFor(list, ph));
+    return { club_id: r.club_id, h, iNow, iHeld };
+  });
+  const total = Math.round(rows.reduce((a, r) => a + r.h, 0) * 10) / 10;
+  if (!rows.length || !list.length) return { hours_month: total, hours_total: total, in_club: inClub ?? null, rank: null, next: null };
+  rows.sort((x, y) => y.iHeld - x.iHeld || y.h - x.h);
+  const best = rows[0];
+  const next = list[best.iNow + 1] ?? null;
   return {
-    hours_month: hours, hours_prev: prev, in_club: inClub ?? null,
-    rank: iHeld >= 0 ? list[iHeld] : null,
-    rank_held_from_prev: iHeld > iNow,
-    next: next ? { ...next, left: Math.max(0, Math.round((next.hours - hours) * 10) / 10) } : null,
+    rank_club: best.club_id,
+    hours_month: best.h, hours_total: total, in_club: inClub ?? null,
+    rank: best.iHeld >= 0 ? list[best.iHeld] : null,
+    rank_held_from_prev: best.iHeld > best.iNow,
+    next: next ? { ...next, left: Math.max(0, Math.round((next.hours - best.h) * 10) / 10) } : null,
   };
 }
 

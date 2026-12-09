@@ -201,7 +201,7 @@ function clubCard(p) {
     <div class="row"><div><div style="font-weight:900;font-size:24px;text-transform:uppercase">${esc(c.rank?.name || "Без уровня")}</div>
     <div class="sub">${c.rank ? "кэшбэк " + c.rank.cashback + "%" : "играй, чтобы получить кэшбэк"}${c.rank_held_from_prev ? " · держится с прошлого месяца" : ""}</div></div>${live}</div>
     <div style="height:10px;background:#0B0B0D;border-radius:99px;margin:14px 0 8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--or),var(--or2))"></div></div>
-    <div class="sub">${h(c.hours_month)} ч в этом месяце${c.next ? ` · до ${esc(c.next.name)} осталось <b style="color:#fff">${h(c.next.left)} ч</b> → кэшбэк ${c.next.cashback}%` : " · максимальный уровень"}</div>
+    <div class="sub">${h(c.hours_month)} ч в этом месяце${c.rank_club ? " на " + CLUBS[c.rank_club].split(" ")[0] : ""}${c.next ? ` · до ${esc(c.next.name)} осталось <b style="color:#fff">${h(c.next.left)} ч</b> → кэшбэк ${c.next.cashback}%` : " · максимальный уровень"}</div>
   </div>`;
 }
 
