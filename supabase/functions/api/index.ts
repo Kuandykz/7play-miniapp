@@ -4,6 +4,7 @@
 import { phoneFromContact, TgUser, userFromInitData } from "./tg.ts";
 import { ApiError, db, Me } from "./shared.ts";
 import { matchActions } from "./matches.ts";
+import { cupActions } from "./cups.ts";
 
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 
@@ -226,10 +227,11 @@ Deno.serve(async (req) => {
     const p = await playerByTg(tg.id);
     if (p?.banned) return json({ error: "banned", message: "Доступ ограничен. Обратитесь к администратору клуба" }, 403);
     const action = String(body.action);
-    if (matchActions[action]) {
+    const ext = matchActions[action] ?? cupActions[action];
+    if (ext) {
       if (!p) return json({ error: "no_profile", message: "Сначала создайте профиль" }, 404);
       const { data: me } = await db.from("players").select("id, nick, division, club_id, tg_id").eq("id", p.id).single();
-      return json({ ok: true, ...(await matchActions[action](me as Me, body) as object) });
+      return json({ ok: true, ...(await ext(me as Me, body) as object) });
     }
     const fn = actions[action];
     if (!fn) return json({ error: "action" }, 400);

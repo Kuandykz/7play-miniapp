@@ -78,18 +78,23 @@ function view(m: any, ts: Record<string, Team>, me: Me) {
     room: m.fastcup_room_url, match_url: m.fastcup_match_url, score_a: m.score_a, score_b: m.score_b,
     winner: m.winner ? (m.winner === m.team_a ? "a" : "b") : null, rated: m.rated, presence_ok: m.presence_ok,
     my_side: s,
+    cup: m.kind === "cup" ? { id: m.cup_id, round: m.cup_round, deadline: m.deadline, slots: m.slots } : null,
     can: {
-      accept: (m.status === "pending" && capB) || (m.status === "open" && !s),
-      decline: m.status === "pending" && capB,
-      cancel: ["open", "pending"].includes(m.status) && capA,
+      accept: m.kind !== "cup" && ((m.status === "pending" && capB) || (m.status === "open" && !s)),
+      decline: m.kind !== "cup" && m.status === "pending" && capB,
+      cancel: m.kind !== "cup" && ["open", "pending"].includes(m.status) && capA,
+      slots: m.kind === "cup" && m.status === "pending" && capA && !m.slots,
+      pick: m.kind === "cup" && m.status === "pending" && capB && !!m.slots,
       room: m.status === "accepted" && myCap,
-      report: m.status === "accepted" && myCap,
+      report: m.status === "accepted" && myCap && (m.kind !== "cup" || Date.now() >= new Date(m.scheduled_at).getTime() - 10 * 60e3),
       confirm: m.status === "reported" && myCap && side(m, ts, { ...me, id: m.reported_by }) !== s,
       dispute: m.status === "reported" && myCap && side(m, ts, { ...me, id: m.reported_by }) !== s,
       chat: !!s,
     },
   };
 }
+
+export { teams, team, myTeam, view, matchRow, sysMsg, memberIds, isCaptain, full };
 
 export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) => Promise<unknown>> = {
   // ---------- поиск соперника ----------
