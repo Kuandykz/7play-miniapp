@@ -42,7 +42,7 @@ input:focus,select:focus{border-color:var(--or)}
 .stat b{display:block;font-weight:900;font-size:22px}
 .stat span{font-size:11px;color:var(--mut);text-transform:uppercase}
 .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(14,14,16,.96);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
-.nav button{background:none;border:0;color:var(--mut);font:800 10px Montserrat,sans-serif;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 6px}
+.nav button{background:none;border:0;color:var(--mut);font:800 9.5px Montserrat,sans-serif;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 1px;flex:1;min-width:0}
 .nav button.on{color:var(--or)}
 .nav svg{width:24px;height:24px}
 .center{text-align:center;padding:40px 10px}
@@ -71,6 +71,22 @@ input:focus,select:focus{border-color:var(--or)}
 .slotbtn{display:block;width:100%;margin-top:8px;background:#0B0B0D;border:2px solid #2c2c33;color:#fff;border-radius:14px;padding:13px;font:800 14px Montserrat,sans-serif}
 .back{background:none;border:0;color:var(--mut);font:800 13px Montserrat,sans-serif;text-transform:uppercase;padding:6px 0}
 
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sitem{background:var(--card);border:2px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.sitem img{width:100%;aspect-ratio:1;object-fit:cover;background:#0B0B0D;display:block}
+.sitem .b{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.sitem .t{font-weight:800;font-size:13px;line-height:1.25}
+.sitem .p{font-weight:900;font-size:17px}
+.sitem.dim{opacity:.55}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px}
+.gal img{flex:0 0 88%;aspect-ratio:1;object-fit:cover;border-radius:20px;scroll-snap-align:center;background:#0B0B0D}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs div{position:relative}.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:12px}
+.thumbs b{position:absolute;top:-6px;right:-6px;background:var(--err);border-radius:99px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.mrow a{color:var(--or2);text-decoration:none;font-weight:700}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px 0}
+.chips button{flex:0 0 auto;background:#0B0B0D;border:2px solid #2c2c33;color:#fff;border-radius:999px;padding:8px 14px;font:800 12px Montserrat,sans-serif;text-transform:uppercase}
+.chips button.on{background:linear-gradient(90deg,var(--or),var(--or2));border-color:var(--or2)}
 </style>
 </head>
 <body>
@@ -108,6 +124,7 @@ async function api(action, data = {}) {
 
 const LOGO = '<img class="logo" src="logo.svg" alt="7PLAY">';
 const ICON = {
+  shop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16l-1.2 12.2A2 2 0 0 1 16.8 21H7.2a2 2 0 0 1-2-1.8zm4 0V6a4 4 0 0 1 8 0v1h-2V6a2 2 0 0 0-4 0v1z"/></svg>',
   profile: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',
   fight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l10 10M14 4l6 0 0 6M20 4L10 14M6 14l4 4M4 20l3-3M14 18l4-4M20 20l-3-3"/></svg>',
   cup: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>',
@@ -116,7 +133,7 @@ const ICON = {
 };
 
 function nav() {
-  const items = [["profile", "Профиль"], ["fight", "Вызовы"], ["cup", "Кубки"], ["top", "Рейтинг"], ["gift", "Призы"]];
+  const items = [["profile", "Профиль"], ["fight", "Вызовы"], ["cup", "Кубки"], ["top", "Рейтинг"], ["shop", "Магазин"], ["gift", "Призы"]];
   return '<div class="nav">' + items.map(([k, t]) =>
     `<button class="${state.tab === k ? "on" : ""}" onclick="go('${k}')">${ICON[k]}${t}</button>`).join("") + "</div>";
 }
@@ -512,6 +529,141 @@ function rtClub(v) { rtSet("club", v); }
 function rtFormat(v) { rtSet("format", v); }
 function rtDiv(v) { rtSet("division", v); }
 
+
+// ---------- Магазин б/у оборудования ----------
+const SCAT = { headset: "Наушники", mouse: "Мышки", keyboard: "Клавиатуры", monitor: "Мониторы", pc: "ПК", chair: "Кресла", other: "Другое" };
+const CLUBS2 = { auel: "Ауельбекова 41а", sul: "Сулейменова 23/5" };
+let shop = { cat: "", data: null };
+async function shopScreen() {
+  $("#app").innerHTML = `${LOGO}<h1>Магазин</h1><div class="spin"></div>` + nav();
+  let d; try { d = await api("shop_list"); } catch (e) { return toast(e.message); }
+  if (state.tab !== "shop") return;
+  shop.data = d; renderShop();
+}
+function renderShop() {
+  const d = shop.data;
+  const cats = [...new Set(d.items.map((i) => i.category))];
+  const list = d.items.filter((i) => !shop.cat || i.category === shop.cat)
+    .sort((a, b) => (b.status === "mine") - (a.status === "mine") || (a.status === "reserved") - (b.status === "reserved"));
+  const card = (i) => `<div class="sitem ${i.status === "reserved" ? "dim" : ""}" onclick="openItem('${i.id}')">
+    <img src="${esc(i.photos[0] || "")}" loading="lazy" alt="">
+    <div class="b"><div class="t">${esc(i.title)}</div><div class="p">${money(i.price)} ₸</div>
+    <div class="sub" style="font-size:11px">${CLUBS2[i.club_id]}</div>
+    ${i.status === "mine" ? '<span class="st go">Твоя бронь</span>' : i.status === "reserved" ? '<span class="st">Забронирован</span>' : ""}</div></div>`;
+  $("#app").innerHTML = `${LOGO}<h1>Магазин</h1>
+  <p class="sub">Б/у оборудование из клубов 7PLAY. Бронь на ${d.hours} ч, забираешь в клубе, оплата наличными.</p>
+  ${d.staff ? `<button class="btn sm" onclick="staffScreen()">Управление магазином</button>` : ""}
+  ${cats.length > 1 ? `<div class="chips"><button class="${!shop.cat ? "on" : ""}" onclick="shopCat('')">Все</button>${cats.map((c) => `<button class="${shop.cat === c ? "on" : ""}" onclick="shopCat('${c}')">${SCAT[c]}</button>`).join("")}</div>` : ""}
+  <div class="sgrid" style="margin-top:12px">${list.map(card).join("")}</div>
+  ${list.length ? "" : '<div class="card soon"><div class="sub">Сейчас ничего нет в продаже. Загляни позже.</div></div>'}
+  ${d.staff ? "" : `<p class="sub" style="text-align:center;margin-top:24px"><a href="#" onclick="staffCode();return false" style="color:var(--mut)">Я сотрудник клуба</a></p>`}` + nav();
+}
+function shopCat(c) { shop.cat = c; renderShop(); }
+function openItem(id) {
+  const i = shop.data.items.find((x) => x.id === id); if (!i) return;
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="renderShop()">← Магазин</button>
+  <div class="gal">${i.photos.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>
+  <h1 style="margin-top:14px">${esc(i.title)}</h1>
+  <div style="font-weight:900;font-size:28px">${money(i.price)} ₸</div>
+  ${i.condition ? `<div class="sub" style="margin-top:8px">Состояние: ${esc(i.condition)}</div>` : ""}
+  <div class="card"><div class="sub">📍 ${CLUBS2[i.club_id]}<br>💵 Оплата наличными администратору при получении<br>⏱ Бронь держится ${shop.data.hours} ч</div></div>
+  ${i.status === "available" ? `<button class="btn" onclick="shopAct('shop_reserve','${i.id}')">Беру — забронировать</button>`
+    : i.status === "mine" ? `<div class="card or"><b>Твоя бронь до ${when(i.reserved_until)}</b><div class="sub" style="color:#fff">Подойди к админу клуба, назови ник и оплати наличными.</div></div>
+      <button class="btn ghost" onclick="shopAct('shop_cancel','${i.id}')">Отменить бронь</button>`
+    : `<div class="card soon"><div class="sub">Товар уже забронирован. Если его не заберут — снова появится в продаже.</div></div>`}` + nav();
+}
+async function shopAct(action, id) {
+  try { shop.data = await api(action, { item_id: id }); haptic("success");
+    toast(action === "shop_reserve" ? "Забронировано! Админ клуба уже знает" : "Бронь отменена"); openItem(id); }
+  catch (e) { haptic("error"); toast(e.message); }
+}
+function staffCode() {
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="renderShop()">← Магазин</button><h1>Вход для персонала</h1>
+  <div class="card"><label>Код от управляющей</label><input id="scode" maxlength="10" autocapitalize="characters" placeholder="Например, A1B2C3">
+  <button class="btn sm" onclick="staffClaim()">Войти</button></div>` + nav();
+}
+async function staffClaim() {
+  try { const r = await api("staff_claim", { code: $("#scode").value }); haptic("success"); toast(r.staff.role === "manager" ? "Доступ управляющей" : "Доступ админа клуба"); staffScreen(); }
+  catch (e) { haptic("error"); toast(e.message); }
+}
+
+// --- персонал ---
+let staffD = null;
+async function staffScreen() {
+  state.tab = "shop"; clearInterval(poll);
+  $("#app").innerHTML = `${LOGO}<div class="spin"></div>` + nav();
+  try { staffD = await api("staff_items"); } catch (e) { return toast(e.message); }
+  renderStaff();
+}
+function renderStaff() {
+  const d = staffD, by = (st) => d.items.filter((i) => i.status === st);
+  const contact = (b) => b ? `${esc(b.nick)}${b.tg_username ? ` · <a href="#" onclick="tg?.openTelegramLink('https://t.me/${esc(b.tg_username)}');return false">@${esc(b.tg_username)}</a>` : ""}${b.phone ? ` · <a href="tel:+${esc(b.phone)}">+${esc(b.phone)}</a>` : ""}` : "";
+  const row = (i, btns) => `<div class="mrow"><div class="row" style="align-items:flex-start"><div style="display:flex;gap:10px;align-items:center">
+    <img src="${esc(i.photos[0] || "")}" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div><b>${esc(i.title)}</b><div class="sub">${money(i.sold_price || i.price)} ₸ · ${i.club_id === "auel" ? "Ауэл" : "Сул"}</div></div></div></div>${btns}</div>`;
+  const b2 = (a, b) => `<div class="row" style="gap:8px">${a}${b}</div>`;
+  const B = (t, fn, cls = "btn sm") => `<button class="${cls}" onclick="${fn}">${t}</button>`;
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('shop')">← Магазин</button><h1>Управление</h1>
+  <div class="card or"><div class="row"><b>Продано за 30 дней</b><b>${d.sold30.count} шт · ${money(d.sold30.sum)} ₸</b></div>
+  <div class="sub" style="color:#fff">${d.staff.role === "manager" ? "Оба клуба" : "Клуб " + CLUBS2[d.staff.club_id]} · наличные сдаются в кассу</div></div>
+  <button class="btn" onclick="itemForm()">+ Добавить товар</button>
+  ${by("reserved").length ? `<h2>Забронировано — ждут в клубе</h2><div class="lst">${by("reserved").map((i) => row(i,
+    `<div class="sub">${contact(i.buyer)}<br>Бронь до ${when(i.reserved_until)}</div>` + b2(B("Продано", `staffAct('staff_sold','${i.id}')`), B("Снять бронь", `staffAct('staff_release','${i.id}')`, "btn ghost sm")))).join("")}</div>` : ""}
+  <h2>В продаже</h2><div class="lst">${by("available").map((i) => row(i, b2(B("Изменить", `itemForm('${i.id}')`, "btn ghost sm"), B("Скрыть", `staffAct('staff_hide','${i.id}')`, "btn ghost sm")) + B("Продано без брони", `staffAct('staff_sold','${i.id}')`, "btn ghost sm"))).join("") || '<div class="sub">Пусто</div>'}</div>
+  ${by("hidden").length ? `<h2>Скрытые</h2><div class="lst">${by("hidden").map((i) => row(i, b2(B("Изменить", `itemForm('${i.id}')`, "btn ghost sm"), B("Вернуть в продажу", `staffAct('staff_hide','${i.id}')`, "btn sm")))).join("")}</div>` : ""}
+  ${by("sold").length ? `<h2>Продано</h2><div class="lst">${by("sold").slice(0, 30).map((i) => row(i, `<div class="sub">${new Date(i.sold_at).toLocaleDateString("ru-RU")} · продал ${esc(i.seller?.nick || "—")}${i.buyer ? "" : ""}</div>`)).join("")}</div>` : ""}` + nav();
+}
+function ask(text) { return new Promise((r) => tg?.showConfirm ? tg.showConfirm(text, r) : r(window.confirm(text))); }
+async function staffAct(action, id) {
+  if (action === "staff_sold" && !(await ask("Товар отдан и деньги получены?"))) return;
+  try { staffD = await api(action, { item_id: id }); haptic("success"); renderStaff(); }
+  catch (e) { haptic("error"); toast(e.message); }
+}
+let form = { keep: [], fresh: [] };
+function itemForm(id) {
+  const i = id ? staffD.items.find((x) => x.id === id) : null;
+  form = { id: i?.id || null, keep: [...(i?.photos || [])], fresh: [] };
+  const club = i?.club_id || staffD.staff.club_id || state.player.club_id;
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="renderStaff()">← Управление</button><h1>${i ? "Изменить товар" : "Новый товар"}</h1>
+  <div class="card">
+    <label>Фото (до 5)</label><div class="thumbs" id="thumbs"></div>
+    <label class="btn ghost sm" style="text-align:center">📷 Добавить фото<input type="file" id="ph" accept="image/*" multiple style="display:none"></label>
+    ${staffD.staff.role === "manager" ? `<label>Клуб</label><div class="seg" id="fclub"><button data-v="auel" class="${club === "auel" ? "on" : ""}">Ауельбекова</button><button data-v="sul" class="${club === "sul" ? "on" : ""}">Сулейменова</button></div>` : ""}
+    <label>Категория</label><select id="fcat">${Object.entries(SCAT).map(([k, t]) => `<option value="${k}" ${(i?.category || "headset") === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <label>Название</label><input id="ftitle" maxlength="80" value="${esc(i?.title || "")}" placeholder="HyperX Cloud II">
+    <label>Состояние</label><input id="fcond" maxlength="200" value="${esc(i?.condition || "")}" placeholder="Хорошее, работает всё, 1 год в клубе">
+    <label>Цена, ₸</label><input id="fprice" inputmode="numeric" value="${i?.price || ""}" placeholder="8000">
+  </div>
+  <button class="btn" id="fsave" onclick="itemSave('${club}')">${i ? "Сохранить" : "Выставить на продажу"}</button>` + nav();
+  $("#fclub")?.querySelectorAll("button").forEach((b) => b.onclick = () => { $("#fclub").querySelectorAll("button").forEach((x) => x.classList.remove("on")); b.classList.add("on"); });
+  $("#ph").onchange = async (e) => {
+    for (const f of [...e.target.files]) { if (form.keep.length + form.fresh.length >= 5) break; form.fresh.push(await shrink(f)); }
+    e.target.value = ""; thumbs();
+  };
+  thumbs();
+}
+function thumbs() {
+  $("#thumbs").innerHTML = form.keep.map((u, k) => `<div><img src="${esc(u)}"><b onclick="form.keep.splice(${k},1);thumbs()">×</b></div>`).join("") +
+    form.fresh.map((u, k) => `<div><img src="${u}"><b onclick="form.fresh.splice(${k},1);thumbs()">×</b></div>`).join("");
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82)); };
+    img.onerror = () => rej(new Error("Не удалось открыть фото")); img.src = url;
+  });
+}
+async function itemSave(defClub) {
+  const btn = $("#fsave"); btn.disabled = true; btn.textContent = "Загружаю…";
+  try {
+    staffD = await api("staff_item_save", { id: form.id, club_id: $("#fclub .on")?.dataset.v || defClub, category: $("#fcat").value,
+      title: $("#ftitle").value, condition: $("#fcond").value, price: Number($("#fprice").value.replace(/\D/g, "")),
+      keep_photos: form.keep, new_photos: form.fresh });
+    haptic("success"); toast("Готово — товар в магазине"); renderStaff();
+  } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; btn.textContent = "Сохранить"; }
+}
+
 function soonScreen(title, text) {
   return `${LOGO}<h1>${title}</h1><div class="card soon"><div class="sub">${text}</div></div>`;
 }
@@ -523,6 +675,7 @@ function render() {
   else if (state.tab === "fight") { clearInterval(poll); return fightScreen(); }
   else if (state.tab === "cup") { clearInterval(poll); return cupScreen(); }
   else if (state.tab === "top") { clearInterval(poll); return topScreen(); }
+  else if (state.tab === "shop") { clearInterval(poll); return shopScreen(); }
   else html = soonScreen("Скоро", "");
   $("#app").innerHTML = html + nav();
   $("#edit")?.addEventListener("click", editScreen);
@@ -551,6 +704,8 @@ async function start() {
     if (r.player && sp.startsWith("cup_")) { state.tab = "cup"; return openCup(sp.slice(4)); }
     if (r.player && sp === "prizes") { state.tab = "top"; rt.view = "prizes"; }
     if (r.player && sp === "top") { state.tab = "top"; }
+    if (r.player && sp === "shop") { state.tab = "shop"; }
+    if (r.player && sp === "shop_staff") { state.tab = "shop"; return staffScreen(); }
     render();
   }
   catch (e) { $("#app").innerHTML = `${LOGO}<div class="center"><h1>Ошибка</h1><p class="sub">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Обновить</button></div>`; }
