@@ -176,7 +176,7 @@ function profileScreen() {
     <div style="font-weight:600;font-size:14px;margin-top:6px">Нужен тот же номер, что в Langame. Так мы видим твои часы, ранг клуба и засчитываем матчи.</div>
     <button class="btn ghost" id="phone">Поделиться контактом</button></div>`}
   <h2>Ранг клуба</h2>
-  <div class="card soon"><div class="sub">Bronze → Legend по часам за месяц и твой кэшбэк появятся здесь после подключения Langame.</div></div>
+  ${clubCard(p)}
   <h2>Рейтинг 7PLAY</h2>
   <div class="stats">
     ${["1v1", "2v2", "5v5"].map((f) => `<div class="stat"><b>${(r[f] || { elo: 1000 }).elo}</b><span>Elo ${f}</span></div>`).join("")}
@@ -187,6 +187,22 @@ function profileScreen() {
     <div class="stat"><b>${one.best_streak || 0}</b><span>Серия</span></div>
   </div>
   <button class="btn ghost" id="edit">Изменить анкету</button>`;
+}
+
+function clubCard(p) {
+  if (!p.phone_linked) return `<div class="card soon"><div class="sub">Привяжи номер — и здесь появятся твои часы и уровень кэшбэка.</div></div>`;
+  const c = p.club;
+  if (!c) return `<div class="card soon"><div class="sub">Ищем тебя в базе клубов… Обычно до 10 минут. Номер должен совпадать с номером в Langame.</div></div>`;
+  const h = (x) => String(x).replace(".", ",");
+  const live = c.in_club ? `<span class="pill wh">● В клубе</span>` : "";
+  if (!c.rank && !c.next) return `<div class="card"><div class="row"><b style="font-size:22px">${h(c.hours_month)} ч</b>${live}</div><div class="sub">за этот месяц</div></div>`;
+  const pct = c.next ? Math.min(100, Math.round((c.hours_month / c.next.hours) * 100)) : 100;
+  return `<div class="card">
+    <div class="row"><div><div style="font-weight:900;font-size:24px;text-transform:uppercase">${esc(c.rank?.name || "Без уровня")}</div>
+    <div class="sub">${c.rank ? "кэшбэк " + c.rank.cashback + "%" : "играй, чтобы получить кэшбэк"}${c.rank_held_from_prev ? " · держится с прошлого месяца" : ""}</div></div>${live}</div>
+    <div style="height:10px;background:#0B0B0D;border-radius:99px;margin:14px 0 8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--or),var(--or2))"></div></div>
+    <div class="sub">${h(c.hours_month)} ч в этом месяце${c.next ? ` · до ${esc(c.next.name)} осталось <b style="color:#fff">${h(c.next.left)} ч</b> → кэшбэк ${c.next.cashback}%` : " · максимальный уровень"}</div>
+  </div>`;
 }
 
 function editScreen() {

@@ -83,7 +83,43 @@ async function profile(playerId: string) {
   if (error) throw error;
   const { data: ratings } = await db.from("ratings").select("format, elo, games, wins, streak, best_streak").eq("player_id", playerId);
   const { phone, langame, ...pub } = p as Record<string, unknown>;
-  return { ...pub, phone_linked: !!phone, langame_linked: Object.keys((langame as object) ?? {}).length > 0, ratings: ratings ?? [] };
+  const linked = Object.keys((langame as object) ?? {}).length > 0;
+  return { ...pub, phone_linked: !!phone, langame_linked: linked, ratings: ratings ?? [], club: linked ? await clubStatus(playerId) : null };
+}
+
+// ---------- Ранг клуба: уровни кэшбэка по часам за месяц, уровень держится ещё месяц ----------
+type Rank = { name: string; hours: number; cashback: number };
+async function ranks(): Promise<Rank[]> {
+  const { data } = await db.from("settings").select("value").eq("key", "club_ranks").maybeSingle();
+  return Array.isArray(data?.value) ? (data!.value as Rank[]).sort((a, b) => a.hours - b.hours) : [];
+}
+function rankFor(list: Rank[], h: number): number {
+  let i = -1;
+  list.forEach((r, k) => { if (h >= r.hours) i = k; });
+  return i;
+}
+function kzDate(monthsBack = 0): string {
+  const d = new Date(Date.now() + 5 * 3600e3);
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - monthsBack);
+  return d.toISOString().slice(0, 10);
+}
+async function clubStatus(playerId: string) {
+  const [{ data: hNow }, { data: hPrev }, { data: inClub }, list] = await Promise.all([
+    db.rpc("player_month_hours", { p_player: playerId, p_month: kzDate(0) }),
+    db.rpc("player_month_hours", { p_player: playerId, p_month: kzDate(1) }),
+    db.rpc("player_in_club", { p_player: playerId }),
+    ranks(),
+  ]);
+  const hours = Number(hNow ?? 0), prev = Number(hPrev ?? 0);
+  if (!list.length) return { hours_month: hours, hours_prev: prev, in_club: inClub ?? null, rank: null };
+  const iNow = rankFor(list, hours), iHeld = Math.max(iNow, rankFor(list, prev));
+  const next = list[iNow + 1] ?? null;
+  return {
+    hours_month: hours, hours_prev: prev, in_club: inClub ?? null,
+    rank: iHeld >= 0 ? list[iHeld] : null,
+    rank_held_from_prev: iHeld > iNow,
+    next: next ? { ...next, left: Math.max(0, Math.round((next.hours - hours) * 10) / 10) } : null,
+  };
 }
 
 async function playerByTg(tgId: number) {
@@ -161,7 +197,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
       if (error.code === "23505") throw new ApiError("phone_taken", "Этот номер уже привязан к другому профилю");
       throw error;
     }
-    // Поиск гостя в Langame по номеру — мост langame (подключается после ввода ключей)
+    await db.rpc("link_players_langame"); // сразу, если гость уже есть в копии базы Langame
     return { player: await profile(me.id) };
   },
 
