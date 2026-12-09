@@ -411,7 +411,7 @@ async function cupScreen() {
   const reg = d.cups.filter((c) => c.status === "registering").sort((a, b) => (b.division === d.my_division) - (a.division === d.my_division));
   const run = d.cups.filter((c) => c.status === "running"), fin = d.cups.filter((c) => c.status === "finished");
   $("#app").innerHTML = `${LOGO}<h1>Кубки</h1>
-  <p class="sub">Сетка на 8, старт автоматически, когда набрались участники. Матчи на FASTCUP из клуба 7PLAY. Призы — бонусы промокодом сразу после финала.</p>
+  <p class="sub">Сетка на 8, старт автоматически, когда набрались участники. Матчи на FASTCUP из клуба 7PLAY. Призы — бонусы промокодом после финала.</p>
   ${run.length ? `<h2>Идут сейчас</h2><div class="lst">${run.map(card).join("")}</div>` : ""}
   <h2>Запись открыта</h2><div class="lst">${reg.map(card).join("") || '<div class="sub">Новые кубки откроются скоро</div>'}</div>
   ${fin.length ? `<h2>Завершённые</h2><div class="lst">${fin.map(card).join("")}</div>` : ""}` + nav();
@@ -461,6 +461,53 @@ function pickForm(m) {
   return `<div class="card"><label>Выбери слот</label>${m.cup.slots.map((s) => `<button class="slotbtn" onclick="act('cup_pick',{slot:'${s}'})">${new Date(s).toLocaleString("ru-RU", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</button>`).join("")}</div>`;
 }
 
+
+// ---------- Рейтинг: «Топ месяца» по часам и Elo ----------
+const CLUBN = { auel: "Ауельбекова", sul: "Сулейменова" };
+const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели" };
+const PSTAT = { test: ["Тест", ""], pending: ["К выдаче", "go"], sent: ["Выдан", "ok"], failed: ["Ошибка", "bad"] };
+let rt = { view: "month", club: null, format: "1v1", division: "" };
+function rtSeg(items, cur, fn) { return `<div class="seg" style="margin:10px 0">${items.map(([k, t]) => `<button class="${cur === k ? "on" : ""}" onclick="${fn}('${k}')">${t}</button>`).join("")}</div>`; }
+function rtSet(k, v) { rt[k] = v; topScreen(); }
+async function topScreen() {
+  rt.club = rt.club || state.player.club_id;
+  const head = `${LOGO}<h1>Рейтинг</h1>${rtSeg([["month", "Топ месяца"], ["elo", "Elo"], ["prizes", "Мои призы"]], rt.view, "rtView")}`;
+  $("#app").innerHTML = head + `<div class="spin"></div>` + nav();
+  let body = "";
+  try {
+    if (rt.view === "month") {
+      const d = await api("top_month", { club: rt.club });
+      const m = MONTHS[Number(d.month.slice(5, 7)) - 1];
+      const row = (r) => `<div class="mrow" style="padding:10px 14px${r.me ? ";border-color:var(--or)" : ""}"><div class="row"><b>${r.place <= 3 ? ["🥇", "🥈", "🥉"][r.place - 1] : r.place + "."} ${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.hours} ч</b></div></div>`;
+      body = rtSeg([["auel", "Ауельбекова"], ["sul", "Сулейменова"]], d.club, "rtClub") +
+      `<div class="card"><div class="row"><b>Призы за ${m}</b>${d.test ? '<span class="st">Тест</span>' : ""}</div>
+       <div class="prz">${d.prizes.places.map((x, i) => `<span>${i + 1} · ${money(x)}</span>`).join("")}<span>Рывок · ${money(d.prizes.rush)}</span></div>
+       <div class="hint">Часы в клубе ${CLUBN[d.club]} за месяц. Итоги 1-го числа в 12:00, призы — бонусы промокодом. Рывок — кто больше всех прибавил к прошлому месяцу (кроме топ-3).</div></div>
+       ${d.mine ? `<div class="card or"><div class="row"><b>Твоё место: ${d.mine.place} из ${d.players}</b><b>${d.mine.hours} ч</b></div>${d.to_top3 != null ? `<div class="sub" style="color:#fff">До топ-3 — ${d.to_top3} ч</div>` : '<div class="sub" style="color:#fff">Ты в призах — держи темп!</div>'}</div>` : `<div class="sub">Тебя пока нет в таблице этого клуба: нужен привязанный номер и игра в этом месяце.</div>`}
+       ${d.rush ? `<div class="card"><div class="row"><b>⚡ Рывок: ${esc(d.rush.nick)}</b><b>+${Math.round(d.rush.rush * 10) / 10} ч</b></div></div>` : ""}
+       <div class="lst">${d.rows.map(row).join("") || '<div class="sub">Пока пусто — будь первым</div>'}</div>`;
+    } else if (rt.view === "elo") {
+      const d = await api("leaderboard", { format: rt.format, division: rt.division || null });
+      const row = (r) => `<div class="mrow" style="padding:10px 14px${r.me ? ";border-color:var(--or)" : ""}"><div class="row"><b>${r.place <= 3 ? ["🥇", "🥈", "🥉"][r.place - 1] : r.place + "."} ${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.elo}</b></div><div class="sub">${DIV[r.division]} · ${CLUBN[r.club_id] || ""} · ${r.wins}/${r.games} побед</div></div>`;
+      body = rtSeg([["1v1", "1v1"], ["2v2", "2v2"]], rt.format, "rtFormat") +
+        rtSeg([["", "Все"], ["start", DIV.start], ["mid", DIV.mid], ["pro", DIV.pro]], rt.division, "rtDiv") +
+        (d.mine ? `<div class="card or"><div class="row"><b>Твоё место: ${d.mine.place}</b><b>${d.mine.elo}</b></div></div>` : `<div class="sub">Сыграй рейтинговый матч ${rt.format}, чтобы попасть в таблицу.</div>`) +
+        `<div class="lst">${d.rows.map(row).join("") || '<div class="sub">Пока нет сыгранных матчей</div>'}</div>`;
+    } else {
+      const d = await api("my_prizes");
+      body = `<div class="lst">${d.prizes.map((p) => { const [t, k] = PSTAT[p.status] || [p.status, ""]; return `<div class="mrow" style="padding:10px 14px"><div class="row"><b>${money(p.amount)} бонусов</b><span class="st ${k}">${t}</span></div><div class="sub">${PKIND[p.kind] || p.kind} · ${CLUBN[p.club_id] || ""} · ${new Date(p.created_at).toLocaleDateString("ru-RU")}</div>${p.code ? `<div class="hint">Промокод: <b>${esc(p.code)}</b> — введи в Langame</div>` : ""}</div>`; }).join("") || '<div class="sub">Призов пока нет. Кубки и «Топ месяца» — твой шанс.</div>'}</div>
+      <button class="btn ghost" onclick="go('gift')">Открыть кейсы клуба</button>`;
+    }
+  } catch (e) { return toast(e.message); }
+  if (state.tab !== "top") return;
+  $("#app").innerHTML = head + body + nav();
+}
+function rtView(v) { rtSet("view", v); }
+function rtClub(v) { rtSet("club", v); }
+function rtFormat(v) { rtSet("format", v); }
+function rtDiv(v) { rtSet("division", v); }
+
 function soonScreen(title, text) {
   return `${LOGO}<h1>${title}</h1><div class="card soon"><div class="sub">${text}</div></div>`;
 }
@@ -471,7 +518,8 @@ function render() {
   if (state.tab === "profile") html = profileScreen();
   else if (state.tab === "fight") { clearInterval(poll); return fightScreen(); }
   else if (state.tab === "cup") { clearInterval(poll); return cupScreen(); }
-  else html = soonScreen("Рейтинг", "Таблицы игроков по Elo и «Топ месяца» по часам. Скоро.");
+  else if (state.tab === "top") { clearInterval(poll); return topScreen(); }
+  else html = soonScreen("Скоро", "");
   $("#app").innerHTML = html + nav();
   $("#edit")?.addEventListener("click", editScreen);
   if (state.tab === "profile") teamsBlock();
@@ -497,6 +545,8 @@ async function start() {
     const sp = tg.initDataUnsafe?.start_param || new URLSearchParams(location.search).get("startapp") || "";
     if (r.player && sp.startsWith("match_")) { state.tab = "fight"; return openMatch(sp.slice(6)); }
     if (r.player && sp.startsWith("cup_")) { state.tab = "cup"; return openCup(sp.slice(4)); }
+    if (r.player && sp === "prizes") { state.tab = "top"; rt.view = "prizes"; }
+    if (r.player && sp === "top") { state.tab = "top"; }
     render();
   }
   catch (e) { $("#app").innerHTML = `${LOGO}<div class="center"><h1>Ошибка</h1><p class="sub">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Обновить</button></div>`; }
