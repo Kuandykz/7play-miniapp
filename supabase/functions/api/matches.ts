@@ -94,7 +94,14 @@ function view(m: any, ts: Record<string, Team>, me: Me) {
   };
 }
 
-export { teams, team, myTeam, view, matchRow, sysMsg, memberIds, isCaptain, full };
+/** Матчи играются на FASTCUP: без ссылки на профиль вызовы и кубки недоступны. */
+async function needFastcup(ids: string[]) {
+  const { data } = await db.from("players").select("nick, fastcup_url").in("id", ids);
+  const miss = (data ?? []).filter((p) => !p.fastcup_url).map((p) => p.nick);
+  if (miss.length) throw new ApiError("no_fastcup", `${miss.join(", ")}: добавь ссылку на профиль FASTCUP в профиле — матчи играем там`);
+}
+
+export { teams, team, myTeam, view, matchRow, sysMsg, memberIds, isCaptain, full, needFastcup };
 
 export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) => Promise<unknown>> = {
   // ---------- поиск соперника ----------
@@ -164,6 +171,7 @@ export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) =
     const format = String(b.format ?? "1v1");
     if (!FORMATS.includes(format)) throw new ApiError("bad_format", "Сейчас доступны 1v1 и 2v2");
     const mine = await myTeam(me, format);
+    await needFastcup(memberIds(mine));
     let when: string | null = null;
     if (b.when) {
       const d = new Date(String(b.when));
@@ -204,9 +212,11 @@ export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) =
     if (m.status === "pending") {
       const opp = await team(m.team_b);
       if (!isCaptain(opp, me)) throw new ApiError("not_captain", "Принять может капитан вызванной команды");
+      await needFastcup(memberIds(opp));
     } else if (m.status === "open") {
       const mine = await myTeam(me, m.format);
       if (mine.id === m.team_a) throw new ApiError("self", "Это твой вызов");
+      await needFastcup(memberIds(mine));
       const a = await team(m.team_a);
       if (Math.abs(DIV_ORDER[a.division] - DIV_ORDER[mine.division]) > 1) throw new ApiError("division", "Этот вызов для другого дивизиона");
       const { data: upd } = await db.from("matches").update({ team_b: mine.id, status: "pending" }).eq("id", m.id).eq("status", "open").select("id");

@@ -1,6 +1,6 @@
 // Кубки: список, сетка, запись/выход, слоты (капитан A предлагает 3, капитан B выбирает).
 import { ApiError, db, Me, notify } from "./shared.ts";
-import { isCaptain, matchActions, matchRow, memberIds, myTeam, sysMsg, teams, view } from "./matches.ts";
+import { isCaptain, matchActions, matchRow, memberIds, myTeam, needFastcup, sysMsg, teams, view } from "./matches.ts";
 
 const ROUND = ["", "1/4 финала", "Полуфинал", "Финал", "За 3-е место"];
 
@@ -51,6 +51,7 @@ export const cupActions: Record<string, (me: Me, b: Record<string, unknown>) => 
     if (!c || c.status !== "registering") throw new ApiError("closed", "Запись в этот кубок закрыта");
     const t = await myTeam(me, c.format);
     if (t.division !== c.division) throw new ApiError("division", "Этот кубок для другого дивизиона — запишись в свой");
+    await needFastcup(memberIds(t));
     const { data: ps } = await db.from("players").select("nick, langame, cup_ban_until").in("id", memberIds(t));
     const today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
     for (const p of ps ?? []) {

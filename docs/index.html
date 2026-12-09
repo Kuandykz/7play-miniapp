@@ -144,16 +144,16 @@ function onboarding() {
     <div class="seg" id="club">
       <button data-v="auel">Ауельбекова</button><button data-v="sul">Сулейменова</button>
     </div>
-    <label>Профиль FASTCUP</label>
+    <label>Профиль FASTCUP (можно позже)</label>
     <input id="fastcup" inputmode="url" placeholder="https://cs2.fastcup.net/id…">
-    <div class="hint">На FASTCUP играем матчи. Открой свой профиль и скопируй ссылку</div>
+    <div class="hint">Нужен для вызовов и кубков — матчи играем на FASTCUP. Нет аккаунта? Регистрация через Steam за 2 минуты: <a href="#" onclick="tg?.openLink('https://cs2.fastcup.net');return false">cs2.fastcup.net</a></div>
     <label>Steam (необязательно)</label>
     <input id="steam" inputmode="url" placeholder="https://steamcommunity.com/id/…">
     <label>Рейтинг CS2 Premier</label>
     <input id="premier" inputmode="numeric" placeholder="Например, 9500 (пусто — нет)">
     <label>Уровень FACEIT</label>
     <select id="faceit"><option value="">Нет FACEIT</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option>${n}</option>`).join("")}</select>
-    <div class="hint">По этим данным мы подберём тебе дивизион: Старт, Средний или Про</div>
+    <div class="hint">Нет Premier и FACEIT — оставь пустым, начнёшь в дивизионе «Старт». Дальше дивизион растёт по победам.</div>
   </div>
   <button class="btn" id="save">Создать профиль</button>`;
 
@@ -199,6 +199,10 @@ function profileScreen() {
     <div style="font-weight:900;font-size:16px;text-transform:uppercase">Привяжи номер</div>
     <div style="font-weight:600;font-size:14px;margin-top:6px">Нужен тот же номер, что в Langame. Так мы видим твои часы, ранг клуба и засчитываем матчи.</div>
     <button class="btn ghost" id="phone">Поделиться контактом</button></div>`}
+  ${p.fastcup_url ? "" : `<div class="card"><div style="font-weight:900;font-size:15px;text-transform:uppercase">Добавь FASTCUP</div>
+    <div class="sub" style="margin-top:6px">Без него не получится бросать вызовы и играть кубки. Регистрация через Steam — 2 минуты, потом вставь ссылку на профиль.</div>
+    <button class="btn ghost sm" onclick="tg?.openLink('https://cs2.fastcup.net')">Открыть FASTCUP</button>
+    <button class="btn sm" id="edit2" onclick="editScreen()">Вставить ссылку</button></div>`}
   <h2>Ранг клуба</h2>
   ${clubCard(p)}${bookBtn("btn ghost sm")}
   <h2>Рейтинг 7PLAY</h2>
@@ -237,7 +241,7 @@ function editScreen() {
     <label>Ник</label><input id="nick" maxlength="16" value="${esc(p.nick)}">
     <label>Твой клуб</label>
     <div class="seg" id="club"><button data-v="auel" class="${p.club_id === "auel" ? "on" : ""}">Ауельбекова</button><button data-v="sul" class="${p.club_id === "sul" ? "on" : ""}">Сулейменова</button></div>
-    <label>Профиль FASTCUP</label><input id="fastcup" value="${esc(p.fastcup_url)}">
+    <label>Профиль FASTCUP</label><input id="fastcup" placeholder="https://cs2.fastcup.net/id…" value="${esc(p.fastcup_url || "")}">
     <label>Steam</label><input id="steam" value="${esc(p.steam_url || "")}">
     <label>Рейтинг CS2 Premier</label><input id="premier" inputmode="numeric" value="${p.premier ?? ""}">
     <label>Уровень FACEIT</label>

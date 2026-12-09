@@ -53,8 +53,8 @@ function cleanProfile(b: Record<string, unknown>, partial: boolean) {
   }
   if (!partial || b.fastcup_url !== undefined) {
     const u = String(b.fastcup_url ?? "").trim();
-    if (!FASTCUP_RE.test(u)) throw new ApiError("bad_fastcup", "Нужна ссылка на ваш профиль FASTCUP (fastcup.net)");
-    out.fastcup_url = u;
+    if (u && !FASTCUP_RE.test(u)) throw new ApiError("bad_fastcup", "Нужна ссылка на ваш профиль FASTCUP (fastcup.net)");
+    out.fastcup_url = u || null;
   }
   if (b.steam_url !== undefined) {
     const u = String(b.steam_url ?? "").trim();
