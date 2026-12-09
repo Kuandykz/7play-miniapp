@@ -73,6 +73,9 @@ const API = "https://hwmdagezwaiuloylppkg.supabase.co/functions/v1/api";
 const CASES = "https://script.google.com/macros/s/AKfycbwUSXzrF3xN3Lhl_6MGv60C8_Zn1wwRnwquxZPacvCg6lYvWMypCda4aNZ0JpXE_P8aUw/exec";
 const tg = window.Telegram?.WebApp;
 const CLUBS = { auel: "Ауельбекова 41а", sul: "Сулейменова 23/5" };
+const BOOKING = { auel: "https://booking.langame.ru/beq9AedN", sul: "https://booking.langame.ru/16Xp6R9L" };
+function openLink(u) { tg?.openLink ? tg.openLink(u) : window.open(u); }
+function bookBtn(cls = "btn ghost sm") { const c = state.player?.club_id || "auel"; return `<button class="${cls}" onclick="openLink(BOOKING['${c}'])">Забронировать ПК · ${CLUBS[c].split(" ")[0]}</button>`; }
 const DIV = { start: "Старт", mid: "Средний", pro: "Про" };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -189,7 +192,7 @@ function profileScreen() {
     <div style="font-weight:600;font-size:14px;margin-top:6px">Нужен тот же номер, что в Langame. Так мы видим твои часы, ранг клуба и засчитываем матчи.</div>
     <button class="btn ghost" id="phone">Поделиться контактом</button></div>`}
   <h2>Ранг клуба</h2>
-  ${clubCard(p)}
+  ${clubCard(p)}${bookBtn("btn ghost sm")}
   <h2>Рейтинг 7PLAY</h2>
   <div class="stats">
     ${["1v1", "2v2", "5v5"].map((f) => `<div class="stat"><b>${(r[f] || { elo: 1000 }).elo}</b><span>Elo ${f}</span></div>`).join("")}
@@ -269,7 +272,7 @@ async function fightScreen() {
   const done = d.mine.filter((m) => !active.includes(m)).slice(0, 10);
   $("#app").innerHTML = `${LOGO}<h1>Вызовы</h1>
   <p class="sub">Матч на FASTCUP засчитывается, только если все игроки в клубе 7PLAY. За вызовы — рейтинг Elo.</p>
-  <button class="btn" onclick="newChallenge()">Бросить вызов</button>
+  <button class="btn" onclick="newChallenge()">Бросить вызов</button>${bookBtn()}
   <h2>Мои матчи</h2><div class="lst">${active.map(mrow).join("") || '<div class="sub">Пока нет активных матчей</div>'}</div>
   <h2>Открытые вызовы</h2><div class="lst">${d.open.map(mrow).join("") || '<div class="sub">Никто не ищет соперника. Брось открытый вызов — его увидят все игроки твоего уровня.</div>'}</div>
   ${done.length ? `<h2>История</h2><div class="lst">${done.map(mrow).join("")}</div>` : ""}` + nav();
@@ -337,6 +340,7 @@ function renderMatch(m, messages) {
      <div class="score"><input id="sa" inputmode="numeric" placeholder="13"><b>:</b><input id="sb" inputmode="numeric" placeholder="9"></div>
      <label>Ссылка на матч FASTCUP</label><input id="murl" placeholder="https://cs2.fastcup.net/matches/…">
      <button class="btn sm" onclick="act('match_report',{score_a:+$('#sa').value,score_b:+$('#sb').value,url:$('#murl').value.trim()})">Сообщить результат</button></div>` : ""}
+  ${["pending", "accepted", "open"].includes(m.status) && m.my_side ? bookBtn() : ""}
   ${can.confirm ? `<div class="two"><button class="btn" onclick="act('match_confirm')">Подтвердить</button><button class="btn ghost" onclick="dispute()">Оспорить</button></div>` : ""}
   </div>
   ${can.chat ? `<h2>Чат матча</h2><div class="chat" id="chat"></div>
