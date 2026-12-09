@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>7PLAY</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E0E10;--card:#151518;--line:#26262b;--or:#FF5A00;--or2:#FF8A2A;--mut:#A9A9B2;--ok:#3DDC84;--err:#FF4D4D}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:#fff;font-family:Montserrat,'Arial Black',sans-serif;font-weight:700}
+body{background:radial-gradient(120% 60% at 50% 115%,#2a1306 0%,var(--bg) 60%) fixed;min-height:100vh}
+#app{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+.logo{display:block;width:150px;margin:6px auto 18px}
+h1{font-weight:900;font-size:30px;letter-spacing:-.03em;line-height:1;text-transform:uppercase;margin:6px 0 6px}
+h1 .o,.o{color:var(--or)}
+h2{font-weight:900;font-size:18px;text-transform:uppercase;letter-spacing:-.01em;margin:22px 0 10px}
+.sub{color:var(--mut);font-weight:600;font-size:14px;line-height:1.4}
+.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:16px;margin:12px 0}
+.card.or{background:linear-gradient(135deg,var(--or),var(--or2));border-color:var(--or2)}
+label{display:block;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px}
+input,select{width:100%;background:#0B0B0D;border:2px solid #2c2c33;border-radius:16px;color:#fff;font:600 16px Montserrat,sans-serif;padding:13px 14px;outline:none}
+input:focus,select:focus{border-color:var(--or)}
+.hint{font-size:12px;color:var(--mut);margin-top:6px;font-weight:600}
+.hint.err{color:var(--err)}.hint.ok{color:var(--ok)}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;background:#0B0B0D;border:2px solid #2c2c33;color:#fff;border-radius:999px;padding:12px 6px;font:800 13px Montserrat,sans-serif;text-transform:uppercase}
+.seg button.on{background:linear-gradient(90deg,var(--or),var(--or2));border-color:var(--or2)}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:16px;font:900 16px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:-.01em;color:#fff;background:linear-gradient(90deg,var(--or),var(--or2));margin-top:18px}
+.btn.ghost{background:transparent;border:2px solid #fff}
+.btn:disabled{opacity:.5}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-weight:900;font-size:12px;text-transform:uppercase}
+.pill.or{background:linear-gradient(90deg,var(--or),var(--or2))}
+.pill.wh{background:#fff;color:var(--bg)}
+.pill.ol{border:2px solid #fff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nick{font-weight:900;font-size:28px;letter-spacing:-.03em;word-break:break-all}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#0B0B0D;border:2px solid #2c2c33;border-radius:18px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-weight:900;font-size:22px}
+.stat span{font-size:11px;color:var(--mut);text-transform:uppercase}
+.nav{position:fixed;left:0;right:0;bottom:0;background:rgba(14,14,16,.96);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+.nav button{background:none;border:0;color:var(--mut);font:800 10px Montserrat,sans-serif;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 6px}
+.nav button.on{color:var(--or)}
+.nav svg{width:24px;height:24px}
+.center{text-align:center;padding:40px 10px}
+.spin{width:36px;height:36px;border:4px solid #2c2c33;border-top-color:var(--or);border-radius:50%;animation:s 1s linear infinite;margin:30px auto}
+@keyframes s{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:16px;right:16px;bottom:90px;max-width:488px;margin:0 auto;background:#fff;color:var(--bg);border-radius:18px;padding:14px 16px;font-weight:800;font-size:14px;z-index:9;display:none}
+.soon{opacity:.75}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const API = "https://hwmdagezwaiuloylppkg.supabase.co/functions/v1/api";
+const CASES = "https://script.google.com/macros/s/AKfycbwUSXzrF3xN3Lhl_6MGv60C8_Zn1wwRnwquxZPacvCg6lYvWMypCda4aNZ0JpXE_P8aUw/exec";
+const tg = window.Telegram?.WebApp;
+const CLUBS = { auel: "Ауельбекова 41а", sul: "Сулейменова 23/5" };
+const DIV = { start: "Старт", mid: "Средний", pro: "Про" };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let state = { player: null, tab: "profile" };
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 3500);
+}
+function haptic(type) { try { tg?.HapticFeedback?.notificationOccurred(type); } catch (_) {} }
+
+async function api(action, data = {}) {
+  const r = await fetch(API, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action, initData: tg?.initData || "", ...data }),
+  });
+  const j = await r.json().catch(() => ({ error: "net", message: "Нет связи с сервером" }));
+  if (!r.ok || j.error) throw Object.assign(new Error(j.message || "Ошибка"), { code: j.error });
+  return j;
+}
+
+const LOGO = '<img class="logo" src="logo.svg" alt="7PLAY">';
+const ICON = {
+  profile: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',
+  fight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l10 10M14 4l6 0 0 6M20 4L10 14M6 14l4 4M4 20l3-3M14 18l4-4M20 20l-3-3"/></svg>',
+  cup: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>',
+  top: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 21h5V10H3zm6.5 0h5V3h-5zM16 21h5v-7h-5z"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 7h-2.2A3 3 0 0 0 12 4.4 3 3 0 0 0 6.2 7H4v5h1v9h14v-9h1zm-5-2a1 1 0 1 1 0 2h-2a2 2 0 0 1 2-2zM9 5a2 2 0 0 1 2 2H9a1 1 0 0 1 0-2zM6 9h5v2H6zm1 4h4v6H7zm6 6v-6h4v6zm0-8V9h5v2z"/></svg>',
+};
+
+function nav() {
+  const items = [["profile", "Профиль"], ["fight", "Вызовы"], ["cup", "Кубки"], ["top", "Рейтинг"], ["gift", "Призы"]];
+  return '<div class="nav">' + items.map(([k, t]) =>
+    `<button class="${state.tab === k ? "on" : ""}" onclick="go('${k}')">${ICON[k]}${t}</button>`).join("") + "</div>";
+}
+
+function go(tab) {
+  if (tab === "gift") {
+    const club = state.player?.club_id || "auel";
+    tg?.openLink ? tg.openLink(`${CASES}?club=${club}&src=miniapp`) : window.open(`${CASES}?club=${club}&src=miniapp`);
+    return;
+  }
+  state.tab = tab; render();
+}
+
+// ---------- Анкета ----------
+function onboarding() {
+  const first = esc(tg?.initDataUnsafe?.user?.first_name || "");
+  $("#app").innerHTML = `${LOGO}
+  <h1>Привет${first ? ", " + first : ""}!<br><span class="o">Создай профиль</span></h1>
+  <p class="sub">Вызовы, кубки и рейтинг игроков 7PLAY. Матчи засчитываются, когда играешь из клуба.</p>
+  <div class="card">
+    <label>Ник</label>
+    <input id="nick" maxlength="16" placeholder="Например, s1mple_kz" autocomplete="off">
+    <div class="hint" id="nickHint">3–16 символов: буквы, цифры, _</div>
+    <label>Твой клуб</label>
+    <div class="seg" id="club">
+      <button data-v="auel">Ауельбекова</button><button data-v="sul">Сулейменова</button>
+    </div>
+    <label>Профиль FASTCUP</label>
+    <input id="fastcup" inputmode="url" placeholder="https://cs2.fastcup.net/id…">
+    <div class="hint">На FASTCUP играем матчи. Открой свой профиль и скопируй ссылку</div>
+    <label>Steam (необязательно)</label>
+    <input id="steam" inputmode="url" placeholder="https://steamcommunity.com/id/…">
+    <label>Рейтинг CS2 Premier</label>
+    <input id="premier" inputmode="numeric" placeholder="Например, 9500 (пусто — нет)">
+    <label>Уровень FACEIT</label>
+    <select id="faceit"><option value="">Нет FACEIT</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option>${n}</option>`).join("")}</select>
+    <div class="hint">По этим данным мы подберём тебе дивизион: Старт, Средний или Про</div>
+  </div>
+  <button class="btn" id="save">Создать профиль</button>`;
+
+  let club = null;
+  document.querySelectorAll("#club button").forEach((b) => b.onclick = () => {
+    club = b.dataset.v; document.querySelectorAll("#club button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+  let tmr;
+  $("#nick").oninput = () => {
+    clearTimeout(tmr); const v = $("#nick").value.trim(); const h = $("#nickHint");
+    if (!/^[A-Za-zА-Яа-яЁё0-9_]{3,16}$/.test(v)) { h.className = "hint"; h.textContent = "3–16 символов: буквы, цифры, _"; return; }
+    tmr = setTimeout(async () => {
+      try { const r = await api("nick_free", { nick: v });
+        h.className = "hint " + (r.free ? "ok" : "err"); h.textContent = r.free ? "Ник свободен" : "Ник занят";
+      } catch (_) {}
+    }, 400);
+  };
+  $("#save").onclick = async () => {
+    const btn = $("#save"); btn.disabled = true;
+    try {
+      const r = await api("register", {
+        nick: $("#nick").value.trim(), club_id: club, fastcup_url: $("#fastcup").value.trim(),
+        steam_url: $("#steam").value.trim(), premier: $("#premier").value.trim().replace(/\s/g, ""),
+        faceit_level: $("#faceit").value,
+      });
+      state.player = r.player; haptic("success"); render(); toast("Профиль создан! Теперь привяжи номер телефона");
+    } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; }
+  };
+}
+
+// ---------- Профиль ----------
+function profileScreen() {
+  const p = state.player;
+  const r = Object.fromEntries((p.ratings || []).map((x) => [x.format, x]));
+  const one = r["1v1"] || { elo: 1000, games: 0, wins: 0 };
+  const wr = one.games ? Math.round((one.wins / one.games) * 100) + "%" : "—";
+  return `${LOGO}
+  <div class="card">
+    <div class="row"><div class="nick">${esc(p.nick)}</div><span class="pill or">${DIV[p.division]}</span></div>
+    <div class="sub" style="margin-top:6px">${CLUBS[p.club_id]}</div>
+  </div>
+  ${p.phone_linked ? "" : `<div class="card or">
+    <div style="font-weight:900;font-size:16px;text-transform:uppercase">Привяжи номер</div>
+    <div style="font-weight:600;font-size:14px;margin-top:6px">Нужен тот же номер, что в Langame. Так мы видим твои часы, ранг клуба и засчитываем матчи.</div>
+    <button class="btn ghost" id="phone">Поделиться контактом</button></div>`}
+  <h2>Ранг клуба</h2>
+  <div class="card soon"><div class="sub">Bronze → Legend по часам за месяц и твой кэшбэк появятся здесь после подключения Langame.</div></div>
+  <h2>Рейтинг 7PLAY</h2>
+  <div class="stats">
+    ${["1v1", "2v2", "5v5"].map((f) => `<div class="stat"><b>${(r[f] || { elo: 1000 }).elo}</b><span>Elo ${f}</span></div>`).join("")}
+  </div>
+  <div class="stats" style="margin-top:8px">
+    <div class="stat"><b>${one.games}</b><span>Матчей 1v1</span></div>
+    <div class="stat"><b>${wr}</b><span>Побед</span></div>
+    <div class="stat"><b>${one.best_streak || 0}</b><span>Серия</span></div>
+  </div>
+  <button class="btn ghost" id="edit">Изменить анкету</button>`;
+}
+
+function editScreen() {
+  const p = state.player;
+  $("#app").innerHTML = `${LOGO}<h1>Анкета</h1>
+  <div class="card">
+    <label>Ник</label><input id="nick" maxlength="16" value="${esc(p.nick)}">
+    <label>Твой клуб</label>
+    <div class="seg" id="club"><button data-v="auel" class="${p.club_id === "auel" ? "on" : ""}">Ауельбекова</button><button data-v="sul" class="${p.club_id === "sul" ? "on" : ""}">Сулейменова</button></div>
+    <label>Профиль FASTCUP</label><input id="fastcup" value="${esc(p.fastcup_url)}">
+    <label>Steam</label><input id="steam" value="${esc(p.steam_url || "")}">
+    <label>Рейтинг CS2 Premier</label><input id="premier" inputmode="numeric" value="${p.premier ?? ""}">
+    <label>Уровень FACEIT</label>
+    <select id="faceit"><option value="">Нет FACEIT</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option ${p.faceit_level === n ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <div class="hint">Дивизион по анкете можно только повысить</div>
+  </div>
+  <button class="btn" id="save">Сохранить</button><button class="btn ghost" id="back">Назад</button>`;
+  let club = p.club_id;
+  document.querySelectorAll("#club button").forEach((b) => b.onclick = () => {
+    club = b.dataset.v; document.querySelectorAll("#club button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+  $("#back").onclick = render;
+  $("#save").onclick = async () => {
+    try {
+      const r = await api("update_profile", {
+        nick: $("#nick").value.trim(), club_id: club, fastcup_url: $("#fastcup").value.trim(),
+        steam_url: $("#steam").value.trim(), premier: $("#premier").value.trim().replace(/\s/g, ""), faceit_level: $("#faceit").value,
+      });
+      state.player = r.player; haptic("success"); toast("Сохранено"); render();
+    } catch (e) { haptic("error"); toast(e.message); }
+  };
+}
+
+function soonScreen(title, text) {
+  return `${LOGO}<h1>${title}</h1><div class="card soon"><div class="sub">${text}</div></div>`;
+}
+
+function render() {
+  if (!state.player) return onboarding();
+  let html;
+  if (state.tab === "profile") html = profileScreen();
+  else if (state.tab === "fight") html = soonScreen("Вызовы", "Брось вызов 1v1 или 2v2 любому игроку 7PLAY. Раздел откроется в ближайшие дни.");
+  else if (state.tab === "cup") html = soonScreen("Кубки", "Сетка на 8, призы до 10 000 бонусов. Скоро.");
+  else html = soonScreen("Рейтинг", "Таблицы игроков по Elo и «Топ месяца» по часам. Скоро.");
+  $("#app").innerHTML = html + nav();
+  $("#edit")?.addEventListener("click", editScreen);
+  $("#phone")?.addEventListener("click", () => {
+    if (!tg?.requestContact) return toast("Обновите Telegram, чтобы поделиться контактом");
+    tg.requestContact(async (ok, res) => {
+      if (!ok) return toast("Без номера не получится засчитывать матчи");
+      try { const r = await api("link_phone", { contact: res?.response || "" }); state.player = r.player; haptic("success"); toast("Номер привязан"); render(); }
+      catch (e) { haptic("error"); toast(e.message); }
+    });
+  });
+}
+
+async function start() {
+  if (!tg || !tg.initData) {
+    $("#app").innerHTML = `${LOGO}<div class="center"><h1>Открой через Telegram</h1><p class="sub">Приложение 7PLAY работает внутри бота @kokshe_7play_bot.</p></div>`;
+    return;
+  }
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#0E0E10"); tg.setBackgroundColor("#0E0E10"); } catch (_) {}
+  try { const r = await api("me"); state.player = r.player; render(); }
+  catch (e) { $("#app").innerHTML = `${LOGO}<div class="center"><h1>Ошибка</h1><p class="sub">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Обновить</button></div>`; }
+}
+start();
+</script>
+</body>
+</html>
