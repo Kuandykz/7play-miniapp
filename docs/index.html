@@ -133,7 +133,7 @@ const ICON = {
 };
 
 function nav() {
-  const items = [["profile", "Профиль"], ["fight", "Вызовы"], ["cup", "Кубки"], ["top", "Рейтинг"], ["shop", "Магазин"], ["gift", "Призы"]];
+  const items = [["profile", "Профиль"], ["fight", "Вызовы"], ["cup", "Кубки"], ["top", "Рейтинг"], ["gift", "Призы"]];
   return '<div class="nav">' + items.map(([k, t]) =>
     `<button class="${state.tab === k ? "on" : ""}" onclick="go('${k}')">${ICON[k]}${t}</button>`).join("") + "</div>";
 }
@@ -238,7 +238,8 @@ function profileScreen() {
     <div class="stat"><b>${one.best_streak || 0}</b><span>Серия</span></div>
   </div>
   <h2>Команда 2v2</h2><div id="teams"><div class="sub">…</div></div>
-  <button class="btn ghost" id="edit">Изменить анкету</button>`;
+  <button class="btn ghost" id="edit">Изменить анкету</button>
+  <div id="staffEntry"></div>`;
 }
 
 async function recheck() {
@@ -592,33 +593,35 @@ async function shopAct(action, id) {
     toast(action === "shop_reserve" ? "Забронировано! Админ клуба уже знает" : "Бронь отменена"); openItem(id); }
   catch (e) { haptic("error"); toast(e.message); }
 }
+async function staffEntry() {
+  if (state.staff === undefined) {
+    try { const r = await api("staff_disputes"); state.staff = r.staff; state.staffOpen = r.disputes.length; } catch (_) { state.staff = null; }
+  }
+  const el = $("#staffEntry"); if (!el) return;
+  el.innerHTML = state.staff
+    ? `<button class="btn sm" onclick="staffScreen()">Панель персонала${state.staffOpen ? " · споров: " + state.staffOpen : ""}</button>`
+    : `<p class="sub" style="text-align:center;margin-top:24px"><a href="#" onclick="staffCode();return false" style="color:var(--mut)">Я сотрудник клуба</a></p>`;
+}
 function staffCode() {
-  $("#app").innerHTML = `${LOGO}<button class="back" onclick="renderShop()">← Магазин</button><h1>Вход для персонала</h1>
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('profile')">← Профиль</button><h1>Вход для персонала</h1>
   <div class="card"><label>Код от управляющей</label><input id="scode" maxlength="10" autocapitalize="characters" placeholder="Например, A1B2C3">
   <button class="btn sm" onclick="staffClaim()">Войти</button></div>` + nav();
 }
 async function staffClaim() {
-  try { const r = await api("staff_claim", { code: $("#scode").value }); haptic("success"); toast(r.staff.role === "manager" ? "Доступ управляющей" : "Доступ админа клуба"); staffScreen(); }
+  try { const r = await api("staff_claim", { code: $("#scode").value }); haptic("success"); state.staff = r.staff; toast(r.staff.role === "manager" ? "Доступ управляющей" : "Доступ админа клуба"); staffScreen(); }
   catch (e) { haptic("error"); toast(e.message); }
 }
 
 // --- персонал ---
 let staffD = null;
 async function staffScreen() {
-  state.tab = "shop"; clearInterval(poll);
+  state.tab = "profile"; clearInterval(poll);
   $("#app").innerHTML = `${LOGO}<div class="spin"></div>` + nav();
-  try { const [a, b] = await Promise.all([api("staff_items"), api("staff_disputes")]); staffD = a; staffD.disputes = b.disputes; }
-  catch (e) { return toast(e.message); }
+  try { staffD = await api("staff_disputes"); } catch (e) { return toast(e.message); }
   renderStaff();
 }
 function renderStaff() {
-  const d = staffD, by = (st) => d.items.filter((i) => i.status === st);
-  const contact = (b) => b ? `${esc(b.nick)}${b.tg_username ? ` · <a href="#" onclick="tg?.openTelegramLink('https://t.me/${esc(b.tg_username)}');return false">@${esc(b.tg_username)}</a>` : ""}${b.phone ? ` · <a href="tel:+${esc(b.phone)}">+${esc(b.phone)}</a>` : ""}` : "";
-  const row = (i, btns) => `<div class="mrow"><div class="row" style="align-items:flex-start"><div style="display:flex;gap:10px;align-items:center">
-    <img src="${esc(i.photos[0] || "")}" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div><b>${esc(i.title)}</b><div class="sub">${money(i.sold_price || i.price)} ₸ · ${i.club_id === "auel" ? "Ауэл" : "Сул"}</div></div></div></div>${btns}</div>`;
-  const b2 = (a, b) => `<div class="row" style="gap:8px">${a}${b}</div>`;
-  const B = (t, fn, cls = "btn sm") => `<button class="${cls}" onclick="${fn}">${t}</button>`;
-  const ds = d.disputes || [];
+  const d = staffD, ds = d.disputes || [];
   const dcard = (x) => { const m = x.match; return `<div class="mrow" style="border-color:var(--or)">
     <div class="row"><b>${m.kind === "cup" ? "Кубок " : "Вызов "}${m.format}${x.level === "dayana" ? ' · <span class="o">к управляющей</span>' : ""}</b><span class="sub">${when(x.created_at)}</span></div>
     <div class="vs">${esc(m.a.name)} ${m.score_a ?? "?"} : ${m.score_b ?? "?"} ${esc(m.b.name)}</div>
@@ -627,17 +630,11 @@ function renderStaff() {
     ${x.chat.length ? `<details><summary class="sub">Чат матча (${x.chat.length})</summary><div class="sub" style="margin-top:6px">${x.chat.map((c) => `<b>${esc(c.nick || "7PLAY")}:</b> ${esc(c.body)}`).join("<br>")}</div></details>` : ""}
     <div class="row" style="gap:8px"><button class="btn sm" onclick="resolveD(${x.id},'win_a')">Победа ${esc(m.a.name)}</button><button class="btn sm" onclick="resolveD(${x.id},'win_b')">Победа ${esc(m.b.name)}</button></div>
     <button class="btn ghost sm" onclick="resolveD(${x.id},'replay')">Переиграть</button></div>`; };
-  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('shop')">← Магазин</button><h1>Панель персонала</h1>
-  ${ds.length ? `<h2>⚖️ Споры — ${ds.length}</h2><p class="sub">Посмотри матч на FASTCUP и чат, затем реши. Elo и сетка кубка обновятся сами.</p><div class="lst">${ds.map(dcard).join("")}</div><h2>Магазин</h2>` : `<div class="sub" style="margin-bottom:10px">Открытых споров нет ✅</div>`}
-  <div class="card or"><div class="row"><b>Продано за 30 дней</b><b>${d.sold30.count} шт · ${money(d.sold30.sum)} ₸</b></div>
-  <div class="sub" style="color:#fff">${d.staff.role === "manager" ? "Оба клуба" : "Клуб " + CLUBS2[d.staff.club_id]} · наличные сдаются в кассу</div></div>
-  <button class="btn" onclick="itemForm()">+ Добавить товар</button>
-  ${by("reserved").length ? `<h2>Забронировано — ждут в клубе</h2><div class="lst">${by("reserved").map((i) => row(i,
-    `<div class="sub">${contact(i.buyer)}<br>Бронь до ${when(i.reserved_until)}</div>` + b2(B("Продано", `staffAct('staff_sold','${i.id}')`), B("Снять бронь", `staffAct('staff_release','${i.id}')`, "btn ghost sm")))).join("")}</div>` : ""}
-  <h2>В продаже</h2><div class="lst">${by("available").map((i) => row(i, b2(B("Изменить", `itemForm('${i.id}')`, "btn ghost sm"), B("Скрыть", `staffAct('staff_hide','${i.id}')`, "btn ghost sm")) + B("Продано без брони", `staffAct('staff_sold','${i.id}')`, "btn ghost sm"))).join("") || '<div class="sub">Пусто</div>'}</div>
-  ${by("hidden").length ? `<h2>Скрытые</h2><div class="lst">${by("hidden").map((i) => row(i, b2(B("Изменить", `itemForm('${i.id}')`, "btn ghost sm"), B("Вернуть в продажу", `staffAct('staff_hide','${i.id}')`, "btn sm")))).join("")}</div>` : ""}
-  ${d.staff.role === "manager" ? `<h2>Блокировка игрока</h2><div class="card"><input id="bnick" placeholder="Ник игрока"><div class="row" style="gap:8px"><button class="btn sm" onclick="banP(true)">Заблокировать</button><button class="btn ghost sm" onclick="banP(false)">Разблокировать</button></div><div class="hint">Заблокированный не может открыть приложение. Решение — только у управляющей.</div></div>` : ""}
-  ${by("sold").length ? `<h2>Продано</h2><div class="lst">${by("sold").slice(0, 30).map((i) => row(i, `<div class="sub">${new Date(i.sold_at).toLocaleDateString("ru-RU")} · продал ${esc(i.seller?.nick || "—")}${i.buyer ? "" : ""}</div>`)).join("")}</div>` : ""}` + nav();
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('profile')">← Профиль</button><h1>Панель персонала</h1>
+  <p class="sub">${d.staff.role === "manager" ? "Управляющая · оба клуба" : "Админ · " + CLUBS[d.staff.club_id]}</p>
+  <h2>⚖️ Споры${ds.length ? " — " + ds.length : ""}</h2>
+  ${ds.length ? `<p class="sub">Посмотри матч на FASTCUP и чат, затем реши. Elo и сетка кубка обновятся сами.</p><div class="lst">${ds.map(dcard).join("")}</div>` : `<div class="sub">Открытых споров нет ✅</div>`}
+  ${d.staff.role === "manager" ? `<h2>Блокировка игрока</h2><div class="card"><input id="bnick" placeholder="Ник игрока"><div class="row" style="gap:8px"><button class="btn sm" onclick="banP(true)">Заблокировать</button><button class="btn ghost sm" onclick="banP(false)">Разблокировать</button></div><div class="hint">Заблокированный не может открыть приложение.</div></div>` : ""}` + nav();
 }
 function ask(text) { return new Promise((r) => tg?.showConfirm ? tg.showConfirm(text, r) : r(window.confirm(text))); }
 async function banP(ban) {
@@ -647,7 +644,7 @@ async function banP(ban) {
 }
 async function resolveD(id, res) {
   if (!(await ask(res === "replay" ? "Назначить переигровку?" : "Засчитать победу? Решение окончательное."))) return;
-  try { const r = await api("staff_resolve", { dispute_id: id, resolution: res }); staffD.disputes = r.disputes; haptic("success"); toast("Решение отправлено игрокам"); renderStaff(); }
+  try { staffD = await api("staff_resolve", { dispute_id: id, resolution: res }); haptic("success"); toast("Решение отправлено игрокам"); renderStaff(); }
   catch (e) { haptic("error"); toast(e.message); }
 }
 async function staffAct(action, id) {
@@ -732,10 +729,10 @@ function render() {
   else if (state.tab === "fight") { clearInterval(poll); return fightScreen(); }
   else if (state.tab === "cup") { clearInterval(poll); return cupScreen(); }
   else if (state.tab === "top") { clearInterval(poll); return topScreen(); }
-  else if (state.tab === "shop") { clearInterval(poll); return shopScreen(); }
   else html = soonScreen("Скоро", "");
   $("#app").innerHTML = html + nav();
   $("#edit")?.addEventListener("click", editScreen);
+  if ($("#staffEntry")) staffEntry();
   if (state.tab === "profile") teamsBlock();
   $("#phone")?.addEventListener("click", () => {
     if (!tg?.requestContact) return toast("Обновите Telegram, чтобы поделиться контактом");
@@ -761,8 +758,7 @@ async function start() {
     if (r.player && sp.startsWith("cup_")) { state.tab = "cup"; return openCup(sp.slice(4)); }
     if (r.player && sp === "prizes") { state.tab = "top"; rt.view = "prizes"; }
     if (r.player && sp === "top") { state.tab = "top"; }
-    if (r.player && sp === "shop") { state.tab = "shop"; }
-    if (r.player && (sp === "shop_staff" || sp.startsWith("dispute_"))) { state.tab = "shop"; return staffScreen(); }
+    if (r.player && sp.startsWith("dispute_")) { return staffScreen(); }
     render();
   }
   catch (e) { $("#app").innerHTML = `${LOGO}<div class="center"><h1>Ошибка</h1><p class="sub">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Обновить</button></div>`; }
