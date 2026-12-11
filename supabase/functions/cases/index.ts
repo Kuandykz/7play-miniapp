@@ -184,23 +184,18 @@ async function myCodes(phone: string) {
     .gte("at", new Date(Date.now() - 7 * 864e5).toISOString()).order("at", { ascending: false }).limit(3);
   return (data ?? []).map((r) => ({ c: r.code, v: r.prize, t: r.kind, tm: new Date(new Date(r.at).getTime() + 5 * 3600e3).toISOString().slice(11, 16) }));
 }
-// Лента выигрышей, которая мотивирует: только крупные (от 1 000) и призы с бара, по обоим клубам, + итоги месяца.
+// Последние выигрыши: отдельно колесо (от 1 000 и призы с бара) и кейсы (от 200), по обоим клубам, за 30 дней.
 async function wins(_club: string) {
   const KIND: Record<string, string> = { "Новичок": "Кейс новичка", "Утро": "Утренний кейс", "Магазин": "Кейс за заказ", "Колесо": "Колесо", "Колесо (TG)": "Колесо" };
-  const m0 = local(); m0.setUTCDate(1); m0.setUTCHours(0, 0, 0, 0);
-  const from = new Date(m0.getTime() - 5 * 3600e3).toISOString();
-  const { data } = await db.from("cases_log").select("at, club_id, phone, kind, prize, money").neq("mode", "тест").gte("at", from).order("at", { ascending: false }).limit(2000);
+  const { data } = await db.from("cases_log").select("at, club_id, phone, kind, prize, money").neq("mode", "тест")
+    .gte("at", new Date(Date.now() - 30 * 864e5).toISOString()).order("at", { ascending: false }).limit(3000);
   const rows = (data ?? []).filter((r) => !TEST.includes(r.phone) && KIND[r.kind]);
-  let total = 0, bar = 0, best: any = null;
-  for (const r of rows) { if (r.money) bar++; else { total += r.prize; if (!best || r.prize > best.prize) best = r; } }
-  const m30 = Date.now() - 30 * 864e5;
-  let list = rows.filter((r) => r.money || r.prize >= 1000);
-  if (list.length < 6) {
-    const { data: more } = await db.from("cases_log").select("at, club_id, phone, kind, prize, money").neq("mode", "тест").gte("at", new Date(m30).toISOString()).lt("at", from).or("money.eq.true,prize.gte.1000").order("at", { ascending: false }).limit(10);
-    list = list.concat((more ?? []).filter((r) => !TEST.includes(r.phone) && KIND[r.kind]));
-  }
   const pack = (r: any) => ({ p: r.phone.slice(-4), t: KIND[r.kind], v: r.prize, m: r.money, club: r.club_id, at: r.at });
-  return { total, bar, best: best && pack(best), list: list.slice(0, 6).map(pack) };
+  const isWheel = (r: any) => r.kind === "Колесо" || r.kind === "Колесо (TG)";
+  return {
+    wheel: rows.filter((r) => isWheel(r) && (r.money || r.prize >= 1000)).slice(0, 6).map(pack),
+    cases: rows.filter((r) => !isWheel(r) && r.prize >= 200).slice(0, 6).map(pack),
+  };
 }
 async function jpWin(phone: string) {
   const { data } = await db.from("cases_jackpot").select("code, month, drawn_at").eq("phone", phone).order("drawn_at", { ascending: false }).limit(1);

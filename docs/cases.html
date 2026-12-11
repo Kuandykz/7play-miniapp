@@ -115,7 +115,7 @@ input:focus{border-color:var(--or)}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v8</span></p></div>
+<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v9</span></p></div>
 <div class="ov" id="ov"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -203,13 +203,13 @@ function wheelSVG(w) {
     const fill = jack ? "#FFFFFF" : big ? "#FF6A13" : i % 2 ? "#1E1E22" : "#26262B";
     s += `<path d="M${C} ${C}L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z" fill="${fill}" stroke="#141417" stroke-width="2"/>`;
     const [dx, dy] = P(R + 2, a0); dots += `<circle cx="${dx}" cy="${dy}" r="4" fill="#FF5A00"/>`;
-    const ang = i * a - 90, flip = Math.cos(ang * Math.PI / 180) < -0.01, rot = flip ? ang + 180 : ang;
-    const xEnd = flip ? C - 178 : C + 178, anchor = flip ? "start" : "end";
+    // подпись по центру сектора на одном радиусе: значение + подпись под ним, читается снаружи к центру
+    const ang = i * a - 90, flip = Math.cos(ang * Math.PI / 180) < -0.01, rot = flip ? ang + 180 : ang, rx = flip ? C - 128 : C + 128;
     const main = money ? nm(id).toUpperCase() : fmt(v), small = money ? fmt(v) + " ₸" : jack ? "ДЖЕКПОТ" : "БОНУСОВ";
     const mainFill = money ? "#FF8A2A" : jack ? "#FF5A00" : "#fff", smallFill = jack ? "#0B0B0D" : big ? "rgba(255,255,255,.85)" : "#8E8E96";
-    const fs = money ? 22 : main.length > 4 ? 30 : 34;
-    s += `<g transform="rotate(${rot} ${C} ${C})"><text x="${xEnd}" y="${C - 2}" fill="${mainFill}" font-size="${fs}" font-weight="900" font-family="Montserrat,Arial" text-anchor="${anchor}">${main}</text>
-      <text x="${xEnd}" y="${C + 14}" fill="${smallFill}" font-size="10" font-weight="900" letter-spacing="1" font-family="Montserrat,Arial" text-anchor="${anchor}">${small}</text></g>`;
+    const fs = money ? 21 : main.length > 4 ? 27 : 31;
+    s += `<g transform="rotate(${rot} ${C} ${C})"><text x="${rx}" y="${C + 3}" fill="${mainFill}" font-size="${fs}" font-weight="900" font-family="Montserrat,Arial" text-anchor="middle">${main}</text>
+      <text x="${rx}" y="${C + 19}" fill="${smallFill}" font-size="10" font-weight="900" letter-spacing="1" font-family="Montserrat,Arial" text-anchor="middle">${small}</text></g>`;
   });
   return `<svg id="wh" viewBox="0 0 420 420" style="transform:rotate(${S.rot}deg)"><circle cx="${C}" cy="${C}" r="${R + 8}" fill="#141417" stroke="#2A2A30" stroke-width="2"/>${s}${dots}</svg>`;
 }
@@ -225,7 +225,7 @@ function wheelTab(s) {
     <div class="wwrap"><div class="pin">${I.pin}</div>${wheelSVG(s.wheel)}<div class="hubc">7</div></div>
     <div class="spinrow"><button class="btn" id="spinb" ${spins ? "" : "disabled"} onclick="spin()">Крутить</button>
       <div class="avail"><span class="dot"></span>${spins ? `Доступно вращений: ${spins}` : "Пополни от 5 000 ₸ — и крути"}</div></div>
-    ${tgCard}</div>`;
+    ${tgCard}${winsList(s.wins?.wheel, false)}</div>`;
 }
 
 function chips(items) {
@@ -260,13 +260,13 @@ function casesTab(s) {
       + chips(cs.shopItems)
       + status(ready, cs.today ? "Дневной кейс уже открыт · завтра снова" : ready ? "Кейс готов — открывай" : `Сегодня заказано на ${fmt(Math.max(0, cs.shop))} ₸ · ещё ${fmt(cs.shopNeed - Math.max(0, cs.shop))} ₸`);
   }
-  return `<div class="panel"><h1>Кейсы <span class="o">7PLAY</span></h1><div class="sub">Один кейс в день · приз приходит промокодом</div>${h}${winsList(s.wins)}</div>`;
+  return `<div class="panel"><h1>Кейсы <span class="o">7PLAY</span></h1><div class="sub">Один кейс в день · приз приходит промокодом</div>${h}${winsList(s.wins?.cases)}</div>`;
 }
 // Последние выигрыши — вид как на старой странице, но только крупные (от 1 000) и призы с бара
-function winsList(w) {
-  const list = Array.isArray(w) ? w : w?.list || [];
+function winsList(list, showType = true) {
+  list = Array.isArray(list) ? list : [];
   if (!list.length) return "";
-  return `<h2>Последние <span class="o">выигрыши</span></h2>${list.map((x) => `<div class="wrow"><b>…${x.p}</b><span>${x.t}${x.club ? " · " + CL[x.club] : ""}</span><i>${x.m ? (x.v === 650 ? "Сникерс" : x.v === 950 ? "Gorilla" : "приз") : fmt(x.v)}</i></div>`).join("")}`;
+  return `<h2>Последние <span class="o">выигрыши</span></h2>${list.map((x) => `<div class="wrow"><b>…${x.p}</b><span>${[showType ? x.t : "", CL[x.club] || ""].filter(Boolean).join(" · ")}</span><i>${x.m ? (x.v === 650 ? "Сникерс" : x.v === 950 ? "Gorilla" : "приз") : fmt(x.v)}</i></div>`).join("")}`;
 }
 
 function side(s) {
