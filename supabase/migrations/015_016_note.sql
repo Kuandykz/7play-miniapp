@@ -1,0 +1,2 @@
+-- 015 players_online(), 016 smurf_check (триггер matches_smurf) и month_end_nudges (cron month-end-nudges 08:00 UTC = 13:00 Кокшетау)
+-- применены через коннектор Supabase 11.12.2026; полный текст — в истории миграций проекта.

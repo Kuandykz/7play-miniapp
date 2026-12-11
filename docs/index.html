@@ -202,6 +202,19 @@ function onboarding() {
 }
 
 // ---------- Профиль ----------
+function firstSteps(p, one) {
+  const steps = [
+    [p.phone_linked, "Привяжи номер", "Тот же, что в Langame: часы, ранг клуба и засчёт матчей", `<button class="btn ghost sm" id="phone">Поделиться контактом</button>`],
+    [!!p.fastcup_url, "Добавь FASTCUP", "Матчи играем там. Регистрация через Steam — 2 минуты", `<div class="row" style="gap:8px"><button class="btn ghost sm" onclick="tg?.openLink('https://cs2.fastcup.net')">Открыть FASTCUP</button><button class="btn sm" onclick="editScreen()">Вставить ссылку</button></div>`],
+    [one.games > 0, "Сыграй первый матч", "Брось вызов тому, кто сейчас в клубе", `<button class="btn sm" onclick="go('fight')">К вызовам</button>`],
+  ];
+  const done = steps.filter((x) => x[0]).length;
+  if (done === steps.length) return "";
+  const cur = steps.find((x) => !x[0]);
+  return `<div class="card or"><div class="row"><b style="text-transform:uppercase">Первые шаги</b><b>${done} из ${steps.length}</b></div>
+    <div class="sub" style="color:#fff;margin-top:8px">${steps.map((x) => `${x[0] ? "✅" : x === cur ? "👉" : "⬜"} ${x[1]}`).join("<br>")}</div>
+    <div style="margin-top:10px;font-weight:700;font-size:13px">${cur[2]}</div>${cur[3]}</div>`;
+}
 function profileScreen() {
   const p = state.player;
   const r = Object.fromEntries((p.ratings || []).map((x) => [x.format, x]));
@@ -212,14 +225,7 @@ function profileScreen() {
     <div class="row"><div class="nick">${esc(p.nick)}</div><span class="pill or">${DIV[p.division]}</span></div>
     <div class="sub" style="margin-top:6px">${CLUBS[p.club_id]}</div>
   </div>
-  ${p.phone_linked ? "" : `<div class="card or">
-    <div style="font-weight:900;font-size:16px;text-transform:uppercase">Привяжи номер</div>
-    <div style="font-weight:600;font-size:14px;margin-top:6px">Нужен тот же номер, что в Langame. Так мы видим твои часы, ранг клуба и засчитываем матчи.</div>
-    <button class="btn ghost" id="phone">Поделиться контактом</button></div>`}
-  ${p.fastcup_url ? "" : `<div class="card"><div style="font-weight:900;font-size:15px;text-transform:uppercase">Добавь FASTCUP</div>
-    <div class="sub" style="margin-top:6px">Без него не получится бросать вызовы и играть кубки. Регистрация через Steam — 2 минуты, потом вставь ссылку на профиль.</div>
-    <button class="btn ghost sm" onclick="tg?.openLink('https://cs2.fastcup.net')">Открыть FASTCUP</button>
-    <button class="btn sm" id="edit2" onclick="editScreen()">Вставить ссылку</button></div>`}
+  ${firstSteps(p, one)}
   <h2>Ранг клуба</h2>
   ${clubCard(p)}${bookBtn("btn ghost sm")}
   <h2>Рейтинг 7PLAY</h2>
@@ -235,10 +241,14 @@ function profileScreen() {
   <button class="btn ghost" id="edit">Изменить анкету</button>`;
 }
 
+async function recheck() {
+  try { const r = await api("me"); state.player = r.player; render(); toast(r.player.club ? "Нашли тебя в Langame ✅" : "Пока не нашли — проверь номер у админа"); } catch (e) { toast(e.message); }
+}
 function clubCard(p) {
   if (!p.phone_linked) return `<div class="card soon"><div class="sub">Привяжи номер — и здесь появятся твои часы и уровень кэшбэка.</div></div>`;
   const c = p.club;
-  if (!c) return `<div class="card soon"><div class="sub">Ищем тебя в базе клубов… Обычно до 10 минут. Номер должен совпадать с номером в Langame.</div></div>`;
+  if (!c) return `<div class="card soon"><div class="sub"><b style="color:#fff">Номер не найден в Langame.</b><br>Попроси админа клуба проверить номер в твоём аккаунте Langame — он должен совпадать с номером Telegram. После исправления привязка пройдёт сама в течение 10 минут.</div>
+    <button class="btn ghost sm" onclick="recheck()">Проверить снова</button></div>`;
   const h = (x) => String(x).replace(".", ",");
   const live = c.in_club ? `<span class="pill wh">● В клубе</span>` : "";
   if (!c.rank && !c.next) return `<div class="card"><div class="row"><b style="font-size:22px">${h(c.hours_month)} ч</b>${live}</div><div class="sub">за этот месяц</div></div>`;
@@ -295,22 +305,27 @@ function mrow(m) {
 }
 async function fightScreen() {
   $("#app").innerHTML = `${LOGO}<h1>Вызовы</h1><div class="spin"></div>` + nav();
-  let d; try { d = await api("matches_list"); } catch (e) { return toast(e.message); }
+  let d, on; try { [d, on] = await Promise.all([api("matches_list"), api("players_online")]); } catch (e) { return toast(e.message); }
   if (state.tab !== "fight") return;
+  const onl = on.players;
   const active = d.mine.filter((m) => ["pending", "accepted", "reported", "disputed", "open"].includes(m.status));
   const done = d.mine.filter((m) => !active.includes(m)).slice(0, 10);
   $("#app").innerHTML = `${LOGO}<h1>Вызовы</h1>
   <p class="sub">Матч на FASTCUP засчитывается, только если все игроки в клубе 7PLAY. За вызовы — рейтинг Elo.</p>
   <button class="btn" onclick="newChallenge()">Бросить вызов</button>${bookBtn()}
+  <h2>🟢 В клубе сейчас${onl.length ? " — " + onl.length : ""}</h2>
+  <div class="lst">${onl.slice(0, 15).map((x) => `<div class="mrow" style="padding:10px 14px"><div class="row">
+    <div onclick="openPlayer('${esc(x.nick)}')"><b>${esc(x.nick)}</b><div class="sub">${DIV[x.division]} · ${CLUBS[x.club_id].split(" ")[0]} · Elo ${x.elo}</div></div>
+    ${x.can_play ? `<button class="btn sm" style="width:auto;margin:0;padding:9px 16px" onclick="newChallenge('${esc(x.nick)}')">Вызвать</button>` : '<span class="sub">без FASTCUP</span>'}</div></div>`).join("") || '<div class="sub">Сейчас никого из игроков приложения нет в клубах. Брось открытый вызов — его увидят, когда придут.</div>'}</div>
   <h2>Мои матчи</h2><div class="lst">${active.map(mrow).join("") || '<div class="sub">Пока нет активных матчей</div>'}</div>
   <h2>Открытые вызовы</h2><div class="lst">${d.open.map(mrow).join("") || '<div class="sub">Никто не ищет соперника. Брось открытый вызов — его увидят все игроки твоего уровня.</div>'}</div>
   ${done.length ? `<h2>История</h2><div class="lst">${done.map(mrow).join("")}</div>` : ""}` + nav();
 }
-function newChallenge() {
+function newChallenge(pref = "") {
   $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('fight')">← Назад</button><h1>Новый вызов</h1>
   <div class="card">
     <label>Формат</label><div class="seg" id="fmt"><button data-v="1v1" class="on">1v1</button><button data-v="2v2">2v2</button></div>
-    <label>Соперник</label><input id="opp" placeholder="Ник — или пусто для открытого вызова" autocomplete="off">
+    <label>Соперник</label><input id="opp" placeholder="Ник — или пусто для открытого вызова" autocomplete="off" value="${esc(pref)}">
     <div class="hint" id="oppHint">Открытый вызов увидят игроки твоего и соседнего дивизиона</div>
     <label>Когда</label><div class="seg" id="tm"><button data-v="now" class="on">Сейчас</button><button data-v="later">Позже</button></div>
     <input id="dt" type="datetime-local" style="display:none;margin-top:8px">
@@ -500,7 +515,7 @@ async function topScreen() {
     if (rt.view === "month") {
       const d = await api("top_month", { club: rt.club });
       const m = MONTHS[Number(d.month.slice(5, 7)) - 1];
-      const row = (r) => `<div class="mrow" style="padding:10px 14px${r.me ? ";border-color:var(--or)" : ""}"><div class="row"><b>${r.place <= 3 ? ["🥇", "🥈", "🥉"][r.place - 1] : r.place + "."} ${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.hours} ч</b></div></div>`;
+      const row = (r) => `<div class="mrow" onclick="openPlayer('${esc(r.nick)}')" style="padding:10px 14px${r.me ? ";border-color:var(--or)" : ""}"><div class="row"><b>${r.place <= 3 ? ["🥇", "🥈", "🥉"][r.place - 1] : r.place + "."} ${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.hours} ч</b></div></div>`;
       body = rtSeg([["auel", "Ауельбекова"], ["sul", "Сулейменова"]], d.club, "rtClub") +
       `<div class="card"><div class="row"><b>Призы за ${m}</b>${d.test ? '<span class="st">Тест</span>' : ""}</div>
        <div class="prz">${d.prizes.places.map((x, i) => `<span>${i + 1} · ${money(x)}</span>`).join("")}<span>Рывок · ${money(d.prizes.rush)}</span></div>
@@ -510,7 +525,7 @@ async function topScreen() {
        <div class="lst">${d.rows.map(row).join("") || '<div class="sub">Пока пусто — будь первым</div>'}</div>`;
     } else if (rt.view === "elo") {
       const d = await api("leaderboard", { format: rt.format, division: rt.division || null });
-      const row = (r) => `<div class="mrow" style="padding:10px 14px${r.me ? ";border-color:var(--or)" : ""}"><div class="row"><b>${r.place <= 3 ? ["🥇", "🥈", "🥉"][r.place - 1] : r.place + "."} ${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.elo}</b></div><div class="sub">${DIV[r.division]} · ${CLUBN[r.club_id] || ""} · ${r.wins}/${r.games} побед</div></div>`;
+      const row = (r) => `<div class="mrow" onclick="openPlayer('${esc(r.nick)}')" style="padding:10px 14px${r.me ? ";border-color:var(--or)" : ""}"><div class="row"><b>${r.place <= 3 ? ["🥇", "🥈", "🥉"][r.place - 1] : r.place + "."} ${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.elo}</b></div><div class="sub">${DIV[r.division]} · ${CLUBN[r.club_id] || ""} · ${r.wins}/${r.games} побед</div></div>`;
       body = rtSeg([["1v1", "1v1"], ["2v2", "2v2"]], rt.format, "rtFormat") +
         rtSeg([["", "Все"], ["start", DIV.start], ["mid", DIV.mid], ["pro", DIV.pro]], rt.division, "rtDiv") +
         (d.mine ? `<div class="card or"><div class="row"><b>Твоё место: ${d.mine.place}</b><b>${d.mine.elo}</b></div></div>` : `<div class="sub">Сыграй рейтинговый матч ${rt.format}, чтобы попасть в таблицу.</div>`) +
@@ -621,9 +636,15 @@ function renderStaff() {
     `<div class="sub">${contact(i.buyer)}<br>Бронь до ${when(i.reserved_until)}</div>` + b2(B("Продано", `staffAct('staff_sold','${i.id}')`), B("Снять бронь", `staffAct('staff_release','${i.id}')`, "btn ghost sm")))).join("")}</div>` : ""}
   <h2>В продаже</h2><div class="lst">${by("available").map((i) => row(i, b2(B("Изменить", `itemForm('${i.id}')`, "btn ghost sm"), B("Скрыть", `staffAct('staff_hide','${i.id}')`, "btn ghost sm")) + B("Продано без брони", `staffAct('staff_sold','${i.id}')`, "btn ghost sm"))).join("") || '<div class="sub">Пусто</div>'}</div>
   ${by("hidden").length ? `<h2>Скрытые</h2><div class="lst">${by("hidden").map((i) => row(i, b2(B("Изменить", `itemForm('${i.id}')`, "btn ghost sm"), B("Вернуть в продажу", `staffAct('staff_hide','${i.id}')`, "btn sm")))).join("")}</div>` : ""}
+  ${d.staff.role === "manager" ? `<h2>Блокировка игрока</h2><div class="card"><input id="bnick" placeholder="Ник игрока"><div class="row" style="gap:8px"><button class="btn sm" onclick="banP(true)">Заблокировать</button><button class="btn ghost sm" onclick="banP(false)">Разблокировать</button></div><div class="hint">Заблокированный не может открыть приложение. Решение — только у управляющей.</div></div>` : ""}
   ${by("sold").length ? `<h2>Продано</h2><div class="lst">${by("sold").slice(0, 30).map((i) => row(i, `<div class="sub">${new Date(i.sold_at).toLocaleDateString("ru-RU")} · продал ${esc(i.seller?.nick || "—")}${i.buyer ? "" : ""}</div>`)).join("")}</div>` : ""}` + nav();
 }
 function ask(text) { return new Promise((r) => tg?.showConfirm ? tg.showConfirm(text, r) : r(window.confirm(text))); }
+async function banP(ban) {
+  const nick = $("#bnick").value.trim(); if (!nick) return;
+  if (!(await ask((ban ? "Заблокировать " : "Разблокировать ") + nick + "?"))) return;
+  try { await api("staff_ban", { nick, ban }); haptic("success"); toast(ban ? "Заблокирован" : "Разблокирован"); } catch (e) { haptic("error"); toast(e.message); }
+}
 async function resolveD(id, res) {
   if (!(await ask(res === "replay" ? "Назначить переигровку?" : "Засчитать победу? Решение окончательное."))) return;
   try { const r = await api("staff_resolve", { dispute_id: id, resolution: res }); staffD.disputes = r.disputes; haptic("success"); toast("Решение отправлено игрокам"); renderStaff(); }
@@ -681,6 +702,25 @@ async function itemSave(defClub) {
   } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; btn.textContent = "Сохранить"; }
 }
 
+// ---------- Профиль другого игрока ----------
+async function openPlayer(nick) {
+  const back = state.tab;
+  $("#app").innerHTML = `${LOGO}<div class="spin"></div>` + nav();
+  let d; try { d = (await api("player_get", { nick })).player; } catch (e) { return toast(e.message); }
+  const r = Object.fromEntries(d.ratings.map((x) => [x.format, x]));
+  const one = r["1v1"] || { elo: 1000, games: 0, wins: 0 };
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('${back}')">← Назад</button>
+  <div class="card"><div class="row"><div class="nick">${esc(d.nick)}</div><span class="pill or">${DIV[d.division]}</span></div>
+    <div class="sub" style="margin-top:6px">${esc(d.club)}${d.in_club ? ` · <b style="color:var(--ok)">● сейчас в клубе</b>` : ""}</div></div>
+  <div class="stats">
+    <div class="stat"><b>${d.rank || "—"}</b><span>Ранг клуба</span></div>
+    <div class="stat"><b>${String(d.hours_month).replace(".", ",")}</b><span>Часов в месяце</span></div>
+    <div class="stat"><b>${d.cup_wins}</b><span>Кубков 🏆</span></div></div>
+  <div class="stats" style="margin-top:8px">${["1v1", "2v2"].map((f) => `<div class="stat"><b>${(r[f] || { elo: 1000 }).elo}</b><span>Elo ${f}</span></div>`).join("")}
+    <div class="stat"><b>${one.games ? Math.round(one.wins / one.games * 100) + "%" : "—"}</b><span>Побед 1v1</span></div></div>
+  ${!d.me && d.has_fastcup ? `<button class="btn" onclick="newChallenge('${esc(d.nick)}')">Бросить вызов</button>` : ""}
+  <h2>Последние матчи</h2><div class="lst">${d.matches.map((m) => `<div class="mrow" style="padding:10px 14px"><div class="row"><b>${m.win ? "✅" : "❌"} vs ${esc(m.vs || "—")}</b><b>${m.score}</b></div><div class="sub">${m.kind === "cup" ? "Кубок" : "Вызов"} ${m.format} · ${when(m.at)}</div></div>`).join("") || '<div class="sub">Матчей пока нет</div>'}</div>` + nav();
+}
 function soonScreen(title, text) {
   return `${LOGO}<h1>${title}</h1><div class="card soon"><div class="sub">${text}</div></div>`;
 }

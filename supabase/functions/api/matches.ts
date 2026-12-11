@@ -227,6 +227,18 @@ export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) =
     const ts = await teams([acc.team_a, acc.team_b]);
     await sysMsg(m.id, `${ts[acc.team_b].name} принял вызов. Капитан ${ts[acc.team_a].name}: создай комнату на FASTCUP и кинь ссылку сюда.`);
     await notify([ts[acc.team_a].captain_id], `${ts[acc.team_b].name} принял твой вызов ${acc.format}! Создай комнату на FASTCUP.`, `match_${m.id}`);
+    // Матч на будущее время: просим забронировать ПК и напоминаем за час.
+    if (acc.scheduled_at && new Date(acc.scheduled_at).getTime() > Date.now() + 30 * 60e3) {
+      const at = new Date(acc.scheduled_at);
+      const fmt = at.toLocaleString("ru-RU", { timeZone: "Asia/Almaty", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      const all = [...memberIds(ts[acc.team_a]), ...memberIds(ts[acc.team_b])];
+      await notify(all, `📅 Матч ${ts[acc.team_a].name} vs ${ts[acc.team_b].name}: ${fmt}. Забронируй ПК заранее — кнопка «Забронировать» в матче.`, `match_${m.id}`);
+      const remind = new Date(at.getTime() - 60 * 60e3);
+      if (remind.getTime() > Date.now()) {
+        const { data: tg } = await db.from("players").select("tg_id").in("id", all);
+        await db.from("outbox").insert((tg ?? []).map((p) => ({ tg_id: p.tg_id, text: `⏰ Через час матч: ${ts[acc.team_a].name} vs ${ts[acc.team_b].name}. ПК забронирован?`, urgent: true, send_after: remind.toISOString(), button: { text: "Открыть матч", startapp: `match_${m.id}` } })));
+      }
+    }
     return { match: view(acc, ts, me) };
   },
 
