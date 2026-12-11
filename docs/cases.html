@@ -63,7 +63,7 @@ input:focus{border-color:var(--or)}
 .win .v{font-size:44px;font-weight:900;letter-spacing:-.03em;color:var(--gold)}
 .code{font-size:26px;font-weight:900;letter-spacing:.12em;background:#fff;color:var(--bg);border-radius:16px;padding:12px;margin:12px 0 4px;user-select:all}
 .feed div{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line);font-weight:700}
-.feed div:last-child{border:0}.feed span{color:var(--mut)}
+.feed div:last-child{border:0}.feed span{color:var(--mut)}.feed div{align-items:center}
 .spin{width:36px;height:36px;border:4px solid #2c2c33;border-top-color:var(--or);border-radius:50%;animation:s 1s linear infinite;margin:40px auto}
 @keyframes s{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:16px;right:16px;bottom:24px;max-width:520px;margin:0 auto;background:#fff;color:var(--bg);border-radius:18px;padding:14px 16px;font-weight:800;font-size:14px;z-index:30;display:none}
@@ -71,7 +71,7 @@ input:focus{border-color:var(--or)}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div><p class="sub" id="ldr" style="text-align:center">Загружаем кейсы… <span style="opacity:.5">v6</span></p></div>
+<div id="app"><div class="spin"></div><p class="sub" id="ldr" style="text-align:center">Загружаем кейсы… <span style="opacity:.5">v7</span></p></div>
 <div class="ov" id="ov"><div class="strip"><div class="line"></div><div class="reel" id="reel"></div></div><div class="win" id="win"></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -182,6 +182,7 @@ function render() {
   <div class="card" style="padding-top:22px">
     <div class="wwrap"><div class="ptr"></div>${wheelSVG(s.wheel)}<div class="hub">${spins}</div></div>
     <button class="btn" id="spinb" ${spins ? "" : "disabled"} onclick="spin()">${spins ? `Крутить · ${spins} ${spins === 1 ? "вращение" : "вращ."}` : "Нет вращений"}</button>
+    ${s.wins?.total ? `<div class="hint" style="color:var(--gold);text-align:center;margin-top:12px">🏆 В ${MONTH[new Date().getMonth()]} гости выиграли ${fmt(s.wins.total)} бонусов${s.wins.best ? ` · главный приз ${fmt(s.wins.best.v)}` : ""}</div>` : ""}
     <div class="hint">Каждые 5 000 ₸ пополнения = 1 вращение (до 4 за раз), действуют 3 дня.${tgSpin ? " +1 бонусное за подписку на бота." : ""}</div>
     ${!s.tg?.linked && !inTG ? `<button class="btn ghost sm" onclick="window.open('${s.tg.url}')">+1 вращение за вход в приложение 7PLAY в Telegram</button>` : ""}
   </div>
@@ -189,7 +190,30 @@ function render() {
   <div class="card"><div class="row"><b>🎟 Джекпот ${fmt(s.jackpot)} бонусов</b></div>
   <div class="hint">Каждое открытие = билет. Розыгрыш ${s.jpDate}. У тебя ${s.tickets} ${s.tickets === 1 ? "билет" : "билетов"}.</div></div>
   ${s.codes.length ? `<h2>Мои коды</h2><div class="card feed">${s.codes.map((c) => `<div><b>${c.c}</b><span>${fmt(c.v)} · ${c.t} · ${c.tm}</span></div>`).join("")}</div>` : ""}
-  ${s.wins.length ? `<h2>Последние выигрыши</h2><div class="card feed">${s.wins.map((w) => `<div><b>…${w.p}</b><span>${w.t} · ${fmt(w.v)}</span></div>`).join("")}</div>` : ""}`;
+  ${winsBlock(s.wins)}`;
+}
+
+const MONTH = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
+const CL = { auel: "Ауельбекова", sul: "Сулейменова" };
+function ago(t) {
+  const m = Math.round((Date.now() - new Date(t).getTime()) / 6e4);
+  if (m < 60) return m <= 1 ? "только что" : m + " мин назад";
+  const h = Math.round(m / 60); if (h < 24) return h + " ч назад";
+  const d = Math.round(h / 24); return d === 1 ? "вчера" : d + " дн назад";
+}
+const prizeTxt = (w) => w.m ? (w.v === 650 ? "Сникерс" : w.v === 950 ? "Gorilla" : "приз с бара") : fmt(w.v) + " бонусов";
+function winsBlock(w) {
+  if (!w || (!w.total && !w.list?.length)) return "";
+  const mon = MONTH[new Date().getMonth()];
+  return `<h2>Выигрыши 7PLAY</h2>
+  ${w.best ? `<div class="card" style="border-color:var(--gold);background:linear-gradient(135deg,#2a1d05,#151518)">
+    <div class="sub" style="color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:.06em">🏆 Главный выигрыш в ${mon}</div>
+    <div style="font-size:34px;font-weight:900;letter-spacing:-.02em;margin:6px 0 2px">${fmt(w.best.v)} <span style="font-size:16px">бонусов</span></div>
+    <div class="sub">…${w.best.p} · ${w.best.t} · ${CL[w.best.club] || ""}</div></div>` : ""}
+  ${w.total ? `<div class="card" style="display:flex;gap:10px;text-align:center">
+    <div style="flex:1"><div style="font-size:22px;font-weight:900;color:var(--or)">${fmt(w.total)}</div><div class="hint" style="margin:0">бонусов выиграли гости в ${mon}</div></div>
+    ${w.bar ? `<div style="flex:1"><div style="font-size:22px;font-weight:900;color:var(--or)">${w.bar}</div><div class="hint" style="margin:0">призов с бара</div></div>` : ""}</div>` : ""}
+  ${w.list?.length ? `<div class="card feed"><div class="sub" style="margin-bottom:4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em">🔥 Крупные выигрыши</div>${w.list.map((x) => `<div><span>…${x.p} · ${x.t}<br><small style="opacity:.7">${CL[x.club] || ""} · ${ago(x.at)}</small></span><b style="color:${x.m ? "#fff" : "var(--or)"};text-align:right">${prizeTxt(x)}</b></div>`).join("")}</div>` : ""}`;
 }
 function caseCard(ic, t, d, ready, kind, prog, note) {
   return `<div class="case ${ready ? "on" : ""}"><div class="ic">${ic}</div><div style="flex:1;min-width:0"><div class="t">${t}</div><div class="d">${d}</div>
