@@ -65,6 +65,48 @@ async function tgUser(raw: string): Promise<number | null> {
   try { return JSON.parse(p.get("user") ?? "{}").id ?? null; } catch { return null; }
 }
 
+// ---------- свежие данные из Langame (пополнение/заказ только что — не ждать синхронизации 5 мин) ----------
+const DOMAIN: Record<string, string> = { auel: "1346", sul: "1581" };
+const lastFresh: Record<string, number> = {};
+async function lgGet(club: string, path: string, params: Record<string, string | number>) {
+  const key = Deno.env.get(`LANGAME_KEY_${club.toUpperCase()}`) ?? "";
+  if (!key) return { data: [] as any[], pages: 1 };
+  const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
+  const r = await fetch(`https://${DOMAIN[club]}.langame.ru/public_api${path}?${qs}`, { headers: { "X-Request-Token": key, Accept: "application/json" }, signal: AbortSignal.timeout(4000) });
+  if (!r.ok) return { data: [] as any[], pages: 1 };
+  const j = await r.json();
+  return { data: Array.isArray(j.data) ? j.data : [], pages: Number(j.total_pages) || 1 };
+}
+async function fresh(club: string) {
+  if (Date.now() - (lastFresh[club] ?? 0) < 20000) return;
+  lastFresh[club] = Date.now();
+  const day = ymd();
+  try {
+    const tops: any[] = [];
+    for (let page = 1, pages = 1; page <= Math.min(pages, 5); page++) {
+      const r = await lgGet(club, "/balances/list", { date_from: day, date_to: day, page });
+      pages = r.pages;
+      for (const b of r.data) tops.push({ club_id: club, key: String(b.id ?? `${b.phone}|${b.amount}|${b.date ?? b.date_insert ?? ""}`), phone: normPhone(b.phone) || null, amount: Number(b.amount) || 0, at: String(b.date ?? b.date_insert ?? b.created_at ?? "").slice(0, 10) || day });
+      if (!r.data.length) break;
+    }
+    if (tops.length) await db.from("lg_topups").upsert(tops);
+    const map: Record<string, number> = {};
+    for (let page = 1, pages = 1; page <= Math.min(pages, 8); page++) {
+      const r = await lgGet(club, "/products/expense", { date_from: day, date_to: day, page });
+      pages = r.pages;
+      for (const x of r.data) {
+        if (Number(x.cancel) === 1 || String(x.date).slice(0, 10) !== day) continue;
+        const g = String(x.real_guest_id ?? "");
+        if (!g || g === "0" || g === "null") continue;
+        map[g] = (map[g] ?? 0) + (Number(x.price_sale) || 0) * (Number(x.count) || 1);
+      }
+      if (!r.data.length) break;
+    }
+    const rows = Object.entries(map).map(([g, t]) => ({ club_id: club, day, guest_id: Number(g), total: t }));
+    if (rows.length) await db.from("lg_orders_day").upsert(rows);
+  } catch (e) { console.error("fresh", club, e); }
+}
+
 // ---------- данные гостя ----------
 async function guest(club: string, phone: string) {
   const { data } = await db.from("lg_guests").select("guest_id, date_insert").eq("club_id", club).eq("phone", phone).order("date_insert", { ascending: false }).limit(1);
@@ -154,6 +196,7 @@ async function jpWin(phone: string) {
 }
 
 async function state(phone: string, club: string) {
+  await fresh(club);
   const c = await cfg();
   const u = await used(phone, club, c);
   const earned = await earnedSpins(club, phone, c);
@@ -169,6 +212,7 @@ async function state(phone: string, club: string) {
 }
 
 async function play(phone: string, club: string, kind: string) {
+  await fresh(club);
   const c = await cfg();
   if (!["wheel", "nb", "am", "shop"].includes(kind)) return { err: "Этот кейс больше не доступен — обнови страницу" };
   const u = await used(phone, club, c);
