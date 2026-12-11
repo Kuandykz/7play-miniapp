@@ -206,12 +206,23 @@ async function play(phone: string, club: string, kind: string) {
     const low = Object.keys(table).sort((a, b) => amt(a) - amt(b)).slice(0, 2);
     id = pick(table, (k) => !low.includes(k));
   }
+  // Номинал закончился в пуле — выбираем другой (право на открытие не тратится: cases_issue ничего не записал).
+  const empty = new Set<string>();
+  let r: any;
+  for (let t = 0; t < 4; t++) {
+    const { data, error } = await db.rpc("cases_issue", { p_phone: phone, p_club: club, p_kind: type, p_nominal: id, p_prize: amt(id), p_money: id[0] === "m", p_limit: limit, p_mode: c.test ? "тест" : "" });
+    if (error) throw error;
+    r = data;
+    if (!r.empty) break;
+    empty.add(id);
+    const rest = Object.keys(table).filter((k) => !empty.has(k) && amt(k) <= Math.max(amt(id), 1000));
+    if (!rest.length) break;
+    id = pick(Object.fromEntries(rest.map((k) => [k, table[k]])));
+  }
+  if (r.err) return { err: r.err };
   const val = amt(id), money = id[0] === "m";
   let sector = -1;
   if (kind === "wheel") { const idx: number[] = []; c.wheel.forEach((x, i) => { if (x === id) idx.push(i); }); sector = idx[Math.floor(Math.random() * idx.length)]; }
-  const { data: r, error } = await db.rpc("cases_issue", { p_phone: phone, p_club: club, p_kind: type, p_nominal: id, p_prize: val, p_money: money, p_limit: limit, p_mode: c.test ? "тест" : "" });
-  if (error) throw error;
-  if (r.err) return { err: r.err };
   if (!c.test && val >= 1000) await postWin(club, phone, val, money, type);
   return { ok: true, id, val, money, name: c.names[id] ?? "", sector, code: r.code, test: c.test, tgUsed: type === "Колесо (TG)" };
 }
