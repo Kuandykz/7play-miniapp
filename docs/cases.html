@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>7PLAY · Кейсы</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>/* скрипт Telegram — только внутри Telegram; на ПК клуба не ждём его загрузку */
+try { if (/tgWebApp/.test(location.hash) || sessionStorage.getItem("__telegram__initParams")) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>'); } catch (_) {}</script>
+<link rel="preconnect" href="https://hwmdagezwaiuloylppkg.supabase.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0E0E10;--card:#151518;--line:#26262b;--or:#FF5A00;--or2:#FF8A2A;--mut:#A9A9B2;--ok:#3DDC84;--err:#FF4D4D;--gold:#FFC83D}
@@ -69,7 +71,7 @@ input:focus{border-color:var(--or)}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div><p class="sub" id="ldr" style="text-align:center">Загружаем кейсы… <span style="opacity:.5">v4</span></p></div>
+<div id="app"><div class="spin"></div><p class="sub" id="ldr" style="text-align:center">Загружаем кейсы… <span style="opacity:.5">v5</span></p></div>
 <div class="ov" id="ov"><div class="strip"><div class="line"></div><div class="reel" id="reel"></div></div><div class="win" id="win"></div></div>
 <div class="toast" id="toast"></div>
 <script>
