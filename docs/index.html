@@ -94,6 +94,7 @@ input:focus,select:focus{border-color:var(--or)}
 <div class="toast" id="toast"></div>
 <script>
 const API = "https://hwmdagezwaiuloylppkg.supabase.co/functions/v1/api";
+const NEW_CASES = false;
 const CASES = "https://script.google.com/macros/s/AKfycbwUSXzrF3xN3Lhl_6MGv60C8_Zn1wwRnwquxZPacvCg6lYvWMypCda4aNZ0JpXE_P8aUw/exec";
 const tg = window.Telegram?.WebApp;
 const CLUBS = { auel: "Ауельбекова 41а", sul: "Сулейменова 23/5" };
@@ -141,7 +142,9 @@ function nav() {
 function go(tab) {
   if (tab === "gift") {
     const club = state.player?.club_id || "auel";
-    location.href = `cases.html?club=${club}`;
+    // Новая страница кейсов (Supabase) включается после первой синхронизации пула: NEW_CASES = true
+    if (NEW_CASES) { location.href = `cases.html?club=${club}`; return; }
+    tg?.openLink ? tg.openLink(`${CASES}?club=${club}&src=miniapp`) : window.open(`${CASES}?club=${club}&src=miniapp`);
     return;
   }
   clearInterval(poll); state.tab = tab; render();
