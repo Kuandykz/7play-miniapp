@@ -69,10 +69,12 @@ input:focus{border-color:var(--or)}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div></div>
+<div id="app"><div class="spin"></div><p class="sub" id="ldr" style="text-align:center">Загружаем кейсы… <span style="opacity:.5">v3</span></p></div>
 <div class="ov" id="ov"><div class="strip"><div class="line"></div><div class="reel" id="reel"></div></div><div class="win" id="win"></div></div>
 <div class="toast" id="toast"></div>
 <script>
+window.onerror = (m, src, l) => { const a = document.getElementById("app"); if (a) a.insertAdjacentHTML("beforeend", `<div class="card sub" style="color:#FF4D4D">Ошибка: ${String(m).slice(0, 160)} (${l})</div>`); };
+window.onunhandledrejection = (e) => window.onerror(e.reason?.message || e.reason, "", "promise");
 const FN = "https://hwmdagezwaiuloylppkg.supabase.co/functions/v1/cases";
 const tg = window.Telegram?.WebApp; const inTG = !!tg?.initData;
 const q = new URLSearchParams(location.search);
