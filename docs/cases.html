@@ -3,93 +3,146 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>7PLAY · Кейсы</title>
+<title>Кейсы 7PLAY</title>
 <script>/* скрипт Telegram — только внутри Telegram; на ПК клуба не ждём его загрузку */
 try { if (/tgWebApp/.test(location.hash) || sessionStorage.getItem("__telegram__initParams")) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>'); } catch (_) {}</script>
 <link rel="preconnect" href="https://hwmdagezwaiuloylppkg.supabase.co" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0E0E10;--card:#151518;--line:#26262b;--or:#FF5A00;--or2:#FF8A2A;--mut:#A9A9B2;--ok:#3DDC84;--err:#FF4D4D;--gold:#FFC83D}
+/* Дизайн — один в один со страницей «Кейсы 7PLAY» (Apps Script), данные — Supabase */
+:root{--bg:#0B0B0D;--panel:#141417;--card:#1C1C20;--line:#2A2A30;--or:#FF5A00;--or2:#FF8A2A;--mut:#8E8E96}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:#fff;font-family:Montserrat,'Arial Black',sans-serif;font-weight:700}
-body{background:radial-gradient(120% 60% at 50% 115%,#2a1306 0%,var(--bg) 60%) fixed;min-height:100vh}
-#app{max-width:560px;margin:0 auto;padding:14px 16px 40px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.top img{width:120px}
-.back{background:none;border:2px solid #2c2c33;color:#fff;border-radius:999px;padding:8px 14px;font:800 12px Montserrat;text-transform:uppercase}
-h1{font-weight:900;font-size:28px;letter-spacing:-.03em;text-transform:uppercase;margin:14px 0 4px;line-height:1}
-h1 .o,.o{color:var(--or)}
-h2{font-weight:900;font-size:17px;text-transform:uppercase;margin:22px 0 10px}
-.sub{color:var(--mut);font-weight:600;font-size:14px;line-height:1.4}
-.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:16px;margin:12px 0}
-input{width:100%;background:#0B0B0D;border:2px solid #2c2c33;border-radius:16px;color:#fff;font:700 20px Montserrat;padding:14px;outline:none;text-align:center;letter-spacing:.04em}
+html,body{margin:0;background:var(--bg);color:#fff;font-family:Montserrat,Arial,sans-serif;font-weight:700}
+body{background:radial-gradient(60% 50% at 85% 0%,#2a1306 0%,transparent 70%),radial-gradient(50% 40% at 0% 100%,#2a1306 0%,transparent 70%),var(--bg);min-height:100vh}
+#app{max-width:1110px;margin:0 auto;padding:22px 18px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.top img{width:150px;display:block}
+.who{font-size:13px;color:var(--mut);font-weight:700}.who a{color:var(--or);text-decoration:none;margin-left:8px;cursor:pointer}
+.back{background:none;border:2px solid var(--line);color:#fff;border-radius:999px;padding:8px 14px;font:800 12px Montserrat;text-transform:uppercase}
+.tabs{display:flex;gap:10px;margin-bottom:18px}
+.tabs button{border:2px solid #3a3a42;background:transparent;color:#fff;border-radius:999px;padding:13px 26px;font:900 15px Montserrat;text-transform:uppercase;cursor:pointer}
+.tabs button.on{background:#fff;color:#0B0B0D;border-color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.tabs button{flex:1;padding:12px 8px;font-size:13px}.top img{width:120px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:26px}
+@media (max-width:520px){.panel{padding:18px;border-radius:24px}}
+h1{font-weight:900;font-size:32px;letter-spacing:-.02em;text-transform:uppercase;margin:0;line-height:1.05}
+h1 .o,h2 .o,.o{color:var(--or)}
+h2{font-weight:900;font-size:22px;text-transform:uppercase;margin:26px 0 6px;letter-spacing:-.01em}
+.sub{color:var(--mut);font-weight:700;font-size:13px;line-height:1.45;margin-top:8px}
+.center{text-align:center}
+.login{max-width:480px;margin:50px auto 0;text-align:center}
+.login h1{font-size:40px}
+input{width:100%;background:#0B0B0D;border:1.5px solid #3a3a42;border-radius:999px;color:#fff;font:800 26px Montserrat;padding:16px;outline:none;text-align:center;letter-spacing:.04em;margin-top:22px}
 input:focus{border-color:var(--or)}
-.btn{display:block;width:100%;border:0;border-radius:999px;padding:16px;font:900 16px Montserrat;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--or),var(--or2));margin-top:14px;cursor:pointer}
-.btn.ghost{background:transparent;border:2px solid #fff}
-.btn:disabled{opacity:.45}
-.btn.sm{padding:11px;font-size:13px;margin-top:10px}
-.seg{display:flex;gap:8px;margin-top:10px}
-.seg button{flex:1;background:#0B0B0D;border:2px solid #2c2c33;color:#fff;border-radius:999px;padding:10px 6px;font:800 12px Montserrat;text-transform:uppercase}
-.seg button.on{background:linear-gradient(90deg,var(--or),var(--or2));border-color:var(--or2)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.hint{font-size:12px;color:var(--mut);font-weight:600;margin-top:8px;line-height:1.4}
-.pill{display:inline-block;border-radius:999px;padding:5px 11px;font-weight:900;font-size:11px;text-transform:uppercase;background:#26262b}
-.pill.or{background:linear-gradient(90deg,var(--or),var(--or2))}.pill.ok{background:#1f3a2a;color:var(--ok)}
-/* колесо */
-.wwrap{position:relative;width:min(86vw,340px);aspect-ratio:1;margin:8px auto 0}
-.wwrap svg{width:100%;height:100%;transition:transform 5.2s cubic-bezier(.12,.72,.08,1)}
-.ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid #fff;filter:drop-shadow(0 2px 4px #000);z-index:2}
-.hub{position:absolute;inset:39%;border-radius:50%;background:var(--bg);border:4px solid var(--or);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px}
-/* кейсы */
-.cases{display:grid;grid-template-columns:1fr;gap:10px}
-.case{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:14px;display:flex;gap:12px;align-items:center}
-.case.on{border-color:var(--or)}
-.case .ic{width:56px;height:56px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;background:#0B0B0D}
-.case.on .ic{background:linear-gradient(135deg,var(--or),var(--or2))}
-.case .t{font-weight:900;font-size:15px;text-transform:uppercase}
-.case .d{font-size:12px;color:var(--mut);font-weight:600;margin-top:3px;line-height:1.35}
-.case .go{margin-left:auto;flex:none}
-.case .go button{border:0;border-radius:999px;padding:10px 14px;font:900 12px Montserrat;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--or),var(--or2))}
-.bar{height:6px;background:#26262b;border-radius:9px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--or2))}
-/* рулетка кейса */
-.ov{position:fixed;inset:0;background:rgba(8,8,10,.94);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
-.strip{position:relative;width:100%;max-width:560px;height:132px;overflow:hidden;border-radius:18px;border:2px solid var(--line);background:#0B0B0D}
-.strip .line{position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--gold);transform:translateX(-50%);z-index:2;box-shadow:0 0 12px var(--gold)}
-.reel{display:flex;gap:8px;padding:10px;will-change:transform}
-.it{flex:none;width:104px;height:108px;border-radius:14px;background:#17171b;border-bottom:5px solid #555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.it b{font-size:20px;font-weight:900}.it span{font-size:10px;color:var(--mut);text-transform:uppercase}
-.r1{border-color:#5b8cff}.r2{border-color:#a45bff}.r3{border-color:#ff4dd2}.r4{border-color:#ff4d4d}.r5{border-color:var(--gold)}
-.win{text-align:center;margin-top:18px;display:none;width:100%;max-width:420px}
-.win .v{font-size:44px;font-weight:900;letter-spacing:-.03em;color:var(--gold)}
-.code{font-size:26px;font-weight:900;letter-spacing:.12em;background:#fff;color:var(--bg);border-radius:16px;padding:12px;margin:12px 0 4px;user-select:all}
-.feed div{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line);font-weight:700}
-.feed div:last-child{border:0}.feed span{color:var(--mut)}.feed div{align-items:center}
-.spin{width:36px;height:36px;border:4px solid #2c2c33;border-top-color:var(--or);border-radius:50%;animation:s 1s linear infinite;margin:40px auto}
+.btn{display:inline-block;border:0;border-radius:999px;padding:16px 34px;font:900 16px Montserrat;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--or),var(--or2));cursor:pointer;box-shadow:0 10px 30px rgba(255,90,0,.35)}
+.btn.wide{display:block;width:100%;margin-top:14px}
+.btn.white{background:#fff;color:#0B0B0D;box-shadow:none}
+.btn:disabled{opacity:.45;box-shadow:none}
+.hint{font-size:12px;color:var(--mut);font-weight:700;margin-top:14px;line-height:1.5}
+.wwrap{position:relative;width:min(100%,430px);aspect-ratio:1;margin:22px auto 0}
+.wwrap svg{width:100%;height:100%;display:block;transition:transform 5.2s cubic-bezier(.12,.72,.08,1)}
+.pin{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:34px;z-index:2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.hubc{position:absolute;inset:41%;border-radius:50%;background:#141417;border:3px solid var(--or);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:min(9vw,40px);color:var(--or);box-shadow:0 0 0 6px rgba(0,0,0,.35)}
+.spinrow{text-align:center;margin-top:24px}
+.avail{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:900;text-transform:uppercase;margin-top:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--or);display:inline-block;flex:none}
+.tgcard{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:24px}
+.tgcard .ic{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--or),var(--or2));display:flex;align-items:center;justify-content:center;flex:none}
+.tgcard b{font-size:15px;font-weight:900;text-transform:uppercase}.tgcard .sub{margin-top:3px}
+.steps{display:flex;gap:8px;margin-top:14px}
+.steps span{flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;border:1.5px solid var(--line);background:var(--card);color:var(--mut)}
+.steps .boost{border-color:var(--or);background:transparent;color:var(--or)}
+.steps .done{background:linear-gradient(135deg,var(--or),var(--or2));border-color:transparent;color:#fff}
+.steps .cur{background:#fff;border-color:#fff;color:#0B0B0D}
+.crow{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:16px}
+.crow .ic{width:58px;height:58px;border-radius:14px;border:2px solid var(--or);display:flex;align-items:center;justify-content:center;flex:none;color:var(--or)}
+.crow .t{font-size:17px;font-weight:900;text-transform:uppercase}.crow .sub{margin-top:3px}
+.crow .btn{margin-left:auto;flex:none;padding:14px 22px;font-size:14px}
+@media (max-width:520px){.crow{flex-wrap:wrap}.crow>div:nth-child(2){flex:1 1 0}.crow .btn{width:100%;margin-left:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips span{white-space:nowrap;border:1.5px solid #3a3a42;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:900}
+.chips .big{border-color:var(--or);color:var(--or)}
+.chips .max{background:linear-gradient(90deg,var(--or),var(--or2));border-color:transparent;color:#fff}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;text-transform:uppercase;margin-top:12px}
+.status.wait{color:var(--mut)}.status.wait .dot{background:#555}
+.wrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:8px;font-size:14px}
+.wrow b{font-weight:900}.wrow span{color:var(--mut);font-size:13px}.wrow i{margin-left:auto;font-style:normal;color:var(--or);font-weight:900}
+.jp{position:relative;overflow:hidden;border-radius:24px;padding:24px;background:linear-gradient(135deg,#FF5A00,#FF9A3C)}
+.jp:after{content:"7";position:absolute;right:-10px;bottom:-70px;font-size:260px;font-weight:900;color:rgba(255,255,255,.12);line-height:1}
+.jp .tag{display:inline-block;background:#0B0B0D;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:900;text-transform:uppercase;transform:rotate(-3deg)}
+.jp h3{font-size:30px;font-weight:900;text-transform:uppercase;margin:16px 0 8px;line-height:1.02;letter-spacing:-.01em}
+.jp p{margin:0;font-size:14px;font-weight:800;line-height:1.3;position:relative;z-index:1}
+.jp .tk{display:flex;align-items:center;gap:12px;margin-top:18px;position:relative;z-index:1}
+.jp .tk b{background:#fff;color:#0B0B0D;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:900;text-transform:uppercase}
+.jp .tk span{font-size:13px;font-weight:900;text-transform:uppercase}
+.how{border:1.5px dashed #3a3a42;border-radius:22px;padding:18px 20px;margin-top:22px}
+.how div{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:800;padding:6px 0}
+.how em{width:28px;height:28px;border-radius:50%;border:2px solid var(--or);color:var(--or);font-style:normal;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.codes{margin-top:22px}.codes h4{margin:0 0 4px;font-size:16px;font-weight:900;text-transform:uppercase}
+.crow2{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-top:8px}
+.crow2 b{font-size:18px;letter-spacing:.08em;font-weight:900}.crow2 span{font-size:12px;color:var(--mut)}
+.ov{position:fixed;inset:0;background:rgba(5,5,7,.92);backdrop-filter:blur(6px);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.ov .k{font-size:13px;letter-spacing:.2em;color:var(--mut);font-weight:900;text-transform:uppercase}
+.ov h1{font-size:40px;margin:8px 0 28px;text-align:center}
+.box{width:220px;height:170px;position:relative;animation:shake .5s ease-in-out infinite}
+.box .lid{position:absolute;left:-6px;right:-6px;top:0;height:46px;border-radius:12px;background:linear-gradient(90deg,var(--or),var(--or2));transform:rotate(-3deg)}
+.box .body{position:absolute;left:8px;right:8px;top:40px;bottom:0;border-radius:0 0 22px 22px;border:3px solid var(--or);background:#1C1C20;display:flex;align-items:center;justify-content:center;color:var(--or);box-shadow:0 20px 70px rgba(255,90,0,.4)}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+.strip{position:relative;width:100%;max-width:1040px;height:180px;overflow:hidden;border-radius:26px;border:1px solid var(--line);background:#121215;box-shadow:0 30px 90px rgba(255,90,0,.25)}
+.strip:before,.strip:after{content:"";position:absolute;top:0;bottom:0;width:90px;z-index:2;pointer-events:none}
+.strip:before{left:0;background:linear-gradient(90deg,#121215,transparent)}.strip:after{right:0;background:linear-gradient(270deg,#121215,transparent)}
+.mark{position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--or);transform:translateX(-50%);z-index:3}
+.mark:before,.mark:after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-left:11px solid transparent;border-right:11px solid transparent}
+.mark:before{top:0;border-top:14px solid var(--or)}.mark:after{bottom:0;border-bottom:14px solid var(--or)}
+.reel{display:flex;gap:10px;padding:16px;will-change:transform}
+.it{flex:none;width:160px;height:148px;border-radius:20px;background:#1F1F24;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.it b{font-size:40px;font-weight:900;letter-spacing:-.02em}.it span{font-size:12px;letter-spacing:.12em;color:var(--mut);font-weight:900;text-transform:uppercase}
+.it.m b{font-size:24px;color:var(--or)}
+.it.win{background:#fff;color:#0B0B0D}
+.ov .cap{margin-top:22px;font-size:14px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.ov .skip{margin-top:8px;font-size:13px;color:var(--mut);text-decoration:underline;cursor:pointer;background:none;border:0;font-family:Montserrat;font-weight:700}
+.modal{width:100%;max-width:440px;background:#1A1A1E;border:1px solid var(--line);border-radius:28px;padding:30px 26px;text-align:center}
+.modal .v{font-size:64px;font-weight:900;color:var(--or);letter-spacing:-.03em;line-height:1;margin-top:10px}
+.modal .u{font-size:16px;font-weight:900;text-transform:uppercase;margin-top:6px}
+.modal .code{border:2px dashed var(--or);border-radius:999px;padding:16px;font-size:32px;font-weight:900;letter-spacing:.14em;margin-top:22px;user-select:all}
+.modal .hint{font-size:13px}.modal .hint b{color:#fff}
+.spin{width:38px;height:38px;border:4px solid #2c2c33;border-top-color:var(--or);border-radius:50%;animation:s 1s linear infinite;margin:60px auto 14px}
 @keyframes s{to{transform:rotate(360deg)}}
-.toast{position:fixed;left:16px;right:16px;bottom:24px;max-width:520px;margin:0 auto;background:#fff;color:var(--bg);border-radius:18px;padding:14px 16px;font-weight:800;font-size:14px;z-index:30;display:none}
-.test{background:#3a2a0e;color:var(--gold);border-radius:14px;padding:10px 12px;font-size:12px;margin-top:10px}
+.toast{position:fixed;left:16px;right:16px;bottom:24px;max-width:520px;margin:0 auto;background:#fff;color:#0B0B0D;border-radius:18px;padding:14px 16px;font-weight:800;font-size:14px;z-index:30;display:none;text-align:center}
+.test{background:#3a2a0e;color:#FFC83D;border-radius:14px;padding:10px 12px;font-size:12px;margin-bottom:14px}
+.err{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;color:#FF6B6B;font-size:13px;margin-top:12px}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div><p class="sub" id="ldr" style="text-align:center">Загружаем кейсы… <span style="opacity:.5">v7</span></p></div>
-<div class="ov" id="ov"><div class="strip"><div class="line"></div><div class="reel" id="reel"></div></div><div class="win" id="win"></div></div>
+<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v8</span></p></div>
+<div class="ov" id="ov"></div>
 <div class="toast" id="toast"></div>
 <script>
-window.onerror = (m, src, l) => { const a = document.getElementById("app"); if (a) a.insertAdjacentHTML("beforeend", `<div class="card sub" style="color:#FF4D4D">Ошибка: ${String(m).slice(0, 160)} (${l})</div>`); };
+window.onerror = (m, src, l) => { const a = document.getElementById("app"); if (a) a.insertAdjacentHTML("beforeend", `<div class="err">Ошибка: ${String(m).slice(0, 160)} (${l})</div>`); };
 window.onunhandledrejection = (e) => window.onerror(e.reason?.message || e.reason, "", "promise");
 const FN = "https://hwmdagezwaiuloylppkg.supabase.co/functions/v1/cases";
 const tg = window.Telegram?.WebApp; const inTG = !!tg?.initData;
 const q = new URLSearchParams(location.search);
-const CLUBS = { auel: "Ауельбекова 41а", sul: "Сулейменова 23/5" };
+const CL = { auel: "Ауельбекова", sul: "Сулейменова" };
 const $ = (s) => document.querySelector(s);
-let S = { club: q.get("club") === "sul" ? "sul" : "auel", phone: "", st: null, busy: false, rot: 0 };
+let S = { club: q.get("club") === "sul" ? "sul" : "auel", phone: "", st: null, busy: false, rot: 0, tab: q.get("focus") === "cases" ? "cases" : "wheel" };
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-const nm = (id) => S.st?.names?.[id] || fmt(+id.slice(1));
-const unit = (id) => id[0] === "m" ? "приз с бара" : "бонусов";
-const rar = (id) => { const v = +id.slice(1); return id[0] === "m" ? "r3" : v >= 5000 ? "r5" : v >= 1000 ? "r4" : v >= 300 ? "r2" : "r1"; };
+const amt = (id) => +String(id).slice(1) || 0;
+const nm = (id) => S.st?.names?.[id] || fmt(amt(id));
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
 function toast(m) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 3800); }
 function hap(t) { try { tg?.HapticFeedback?.notificationOccurred(t); } catch (_) {} }
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#0E0E10"); tg.setBackgroundColor("#0E0E10"); } catch (_) {} }
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor("#0B0B0D"); tg.setBackgroundColor("#0B0B0D"); } catch (_) {} }
+
+const I = {
+  box: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>',
+  sun: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  bag: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+  check: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  tg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M21.5 3.5 2.8 10.7c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8L23 5c.3-1.3-.5-1.9-1.5-1.5zM9 13.6l9.4-5.9c.5-.3.9-.1.5.2l-8 7.3-.3 3.4z"/></svg>',
+  pin: '<svg viewBox="0 0 34 44"><path d="M17 0C7.6 0 0 7.5 0 16.8 0 29 17 44 17 44s17-15 17-27.2C34 7.5 26.4 0 17 0z" fill="#fff"/><circle cx="17" cy="16" r="6" fill="#FF5A00"/></svg>',
+};
 
 async function call(action, extra = {}) {
   try {
@@ -100,15 +153,18 @@ async function call(action, extra = {}) {
 }
 
 function topBar() {
-  return `<div class="top"><img src="logo.svg" alt="7PLAY">${inTG ? `<button class="back" onclick="location.href='index.html'">← Назад</button>`
-    : S.st ? `<button class="back" onclick="logout()">Выйти</button>` : ""}</div>`;
+  const right = inTG ? `<button class="back" onclick="location.href='index.html'">← Назад</button>`
+    : S.st ? `<div class="who">+7 ${S.phone.slice(1, 4)} ${S.phone.slice(4, 7)} ${S.phone.slice(7, 9)} ${S.phone.slice(9)}<a onclick="logout()">Выйти</a></div>` : "";
+  return `<div class="top"><img src="logo.svg" alt="7PLAY">${right}</div>`;
 }
+
 function loginView() {
-  $("#app").innerHTML = topBar() + `<h1>Кейсы <span class="o">7PLAY</span></h1>
-  <p class="sub">${CLUBS[S.club]} · колесо фортуны, кейсы новичка, утренний кейс и кейс за заказ.</p>
-  <div class="card"><div class="sub" style="margin-bottom:10px">Номер, на который зарегистрирован аккаунт в клубе</div>
-  <input id="ph" inputmode="numeric" autocomplete="off" placeholder="+7 7__ ___ __ __" maxlength="18">
-  <button class="btn" id="lg" onclick="login()">Войти</button></div>`;
+  $("#app").innerHTML = topBar() + `<div class="panel login">
+    <h1>Забери<br><span class="o">бонусы</span></h1>
+    <div class="sub" style="font-size:15px">Колесо фортуны, кейсы и джекпот месяца</div>
+    <input id="ph" inputmode="numeric" autocomplete="off" placeholder="+7 777 000 00 00" maxlength="18">
+    <button class="btn wide" id="lg" onclick="login()">Войти</button>
+    <div class="hint">Номер, на который зарегистрирован аккаунт в клубе</div></div>`;
   const i = $("#ph"); i.focus();
   i.addEventListener("input", () => { let d = i.value.replace(/\D/g, ""); if (d[0] === "8") d = "7" + d.slice(1); if (d && d[0] !== "7") d = "7" + d; d = d.slice(0, 11);
     const p = [d.slice(1, 4), d.slice(4, 7), d.slice(7, 9), d.slice(9, 11)]; i.value = d ? "+7 " + p.filter(Boolean).join(" ") : ""; });
@@ -116,7 +172,8 @@ function loginView() {
 }
 async function login() {
   const d = $("#ph").value.replace(/\D/g, ""); if (d.length !== 11) return toast("Введи номер полностью");
-  S.phone = d; $("#lg").disabled = true; await load(); if (!S.st) { S.phone = ""; $("#lg") && ($("#lg").disabled = false); }
+  S.phone = d; $("#lg").disabled = true; $("#lg").textContent = "Входим…";
+  await load(); if (!S.st) { S.phone = ""; if ($("#lg")) { $("#lg").disabled = false; $("#lg").textContent = "Войти"; } }
 }
 function logout() { S = { ...S, phone: "", st: null }; loginView(); }
 let idle; function armIdle() { if (inTG) return; clearTimeout(idle); idle = setTimeout(() => S.st && logout(), 120000); }
@@ -124,106 +181,117 @@ let idle; function armIdle() { if (inTG) return; clearTimeout(idle); idle = setT
 
 async function load() {
   const r = await call("state");
-  if (r.err) { if (r.need_phone) return needPhone(); toast(r.err); if (!inTG && !r.net) return; $("#app").innerHTML = topBar() + `<div class="card sub">${r.err}</div><button class="btn" onclick="location.reload()">Обновить</button>`; return; }
+  if (r.err) {
+    if (r.need_phone) return needPhone();
+    toast(r.err); if (!inTG && !r.net) return;
+    $("#app").innerHTML = topBar() + `<div class="panel center"><div class="sub" style="font-size:15px">${r.err}</div><br><button class="btn" onclick="location.reload()">Обновить</button></div>`; return;
+  }
   S.st = r; render(); armIdle();
 }
 function needPhone() {
-  $("#app").innerHTML = topBar() + `<h1>Кейсы</h1><div class="card"><div class="sub">Привяжи номер телефона в профиле приложения — по нему мы найдём твой аккаунт в клубе и бонусы.</div>
+  $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Кейсы <span class="o">7PLAY</span></h1>
+  <div class="sub" style="font-size:15px">Привяжи номер телефона в профиле приложения — по нему мы найдём твой аккаунт в клубе.</div><br>
   <button class="btn" onclick="location.href='index.html'">В профиль</button></div>`;
 }
 
 function wheelSVG(w) {
-  // Цвета как на баннере: тёмные секторы, оранжевые — крупные бонусы, белые — призы с бара.
-  const n = w.length, R = 100, a = 360 / n; let s = "";
+  const n = w.length, a = 360 / n, R = 200, C = 210; let s = "", dots = "";
+  const P = (r, deg) => [C + r * Math.cos(deg * Math.PI / 180), C + r * Math.sin(deg * Math.PI / 180)];
   w.forEach((id, i) => {
-    const a0 = (i * a - 90 - a / 2) * Math.PI / 180, a1 = ((i + 1) * a - 90 - a / 2) * Math.PI / 180;
-    const v = +id.slice(1), money = id[0] === "m", big = !money && v >= 1000;
-    const fill = money ? "#F2F2F2" : big ? "#FF5A00" : i % 2 ? "#17171B" : "#222228";
-    const ink = money ? "#0E0E10" : "#fff";
-    s += `<path d="M100 100L${100 + R * Math.cos(a0)} ${100 + R * Math.sin(a0)}A${R} ${R} 0 0 1 ${100 + R * Math.cos(a1)} ${100 + R * Math.sin(a1)}Z" fill="${fill}" stroke="#0E0E10" stroke-width="1"/>`;
-    // подпись вдоль радиуса: от края к центру, крупно и без наложений
-    const label = money ? nm(id).toUpperCase() : fmt(v);
-    const fs = money ? 8.5 : label.length > 4 ? 11 : 13;
-    const ang = i * a - 90, left = Math.cos(ang * Math.PI / 180) < -0.01; // левая половина — переворачиваем, чтобы в покое всё читалось
-    s += `<text x="${left ? 100 - 92 : 100 + 92}" y="100" fill="${ink}" font-size="${fs}" font-weight="900" font-family="Montserrat,Arial" text-anchor="${left ? "start" : "end"}" dominant-baseline="central" transform="rotate(${left ? ang + 180 : ang} 100 100)">${label}</text>`;
+    const a0 = i * a - 90 - a / 2, a1 = a0 + a, v = amt(id), money = id[0] === "m", jack = v >= 15000, big = !money && !jack && v >= 2000;
+    const [x0, y0] = P(R, a0), [x1, y1] = P(R, a1);
+    const fill = jack ? "#FFFFFF" : big ? "#FF6A13" : i % 2 ? "#1E1E22" : "#26262B";
+    s += `<path d="M${C} ${C}L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z" fill="${fill}" stroke="#141417" stroke-width="2"/>`;
+    const [dx, dy] = P(R + 2, a0); dots += `<circle cx="${dx}" cy="${dy}" r="4" fill="#FF5A00"/>`;
+    const ang = i * a - 90, flip = Math.cos(ang * Math.PI / 180) < -0.01, rot = flip ? ang + 180 : ang;
+    const xEnd = flip ? C - 178 : C + 178, anchor = flip ? "start" : "end";
+    const main = money ? nm(id).toUpperCase() : fmt(v), small = money ? fmt(v) + " ₸" : jack ? "ДЖЕКПОТ" : "БОНУСОВ";
+    const mainFill = money ? "#FF8A2A" : jack ? "#FF5A00" : "#fff", smallFill = jack ? "#0B0B0D" : big ? "rgba(255,255,255,.85)" : "#8E8E96";
+    const fs = money ? 22 : main.length > 4 ? 30 : 34;
+    s += `<g transform="rotate(${rot} ${C} ${C})"><text x="${xEnd}" y="${C - 2}" fill="${mainFill}" font-size="${fs}" font-weight="900" font-family="Montserrat,Arial" text-anchor="${anchor}">${main}</text>
+      <text x="${xEnd}" y="${C + 14}" fill="${smallFill}" font-size="10" font-weight="900" letter-spacing="1" font-family="Montserrat,Arial" text-anchor="${anchor}">${small}</text></g>`;
   });
-  return `<svg id="wh" viewBox="0 0 200 200" style="transform:rotate(${S.rot}deg)"><circle cx="100" cy="100" r="100" fill="#0E0E10"/>${s}<circle cx="100" cy="100" r="99" fill="none" stroke="#FF5A00" stroke-width="2"/></svg>`;
+  return `<svg id="wh" viewBox="0 0 420 420" style="transform:rotate(${S.rot}deg)"><circle cx="${C}" cy="${C}" r="${R + 8}" fill="#141417" stroke="#2A2A30" stroke-width="2"/>${s}${dots}</svg>`;
+}
+function wheelTab(s) {
+  const tgSpin = s.tg?.bonus ? 1 : 0, spins = s.wheelLeft + tgSpin;
+  const top = Math.max(...s.wheel.map(amt));
+  const tgCard = s.tg?.linked
+    ? `<div class="tgcard"><div class="ic">${I.check}</div><div><b>Telegram <span class="o">подключён</span></b><div class="sub">${tgSpin ? "Бонусное вращение ждёт тебя" : "Бонусные вращения — за подписку и оценку визита"}</div></div></div>`
+    : `<div class="tgcard" style="cursor:pointer" onclick="window.open('${s.tg?.url || "https://t.me/kokshe_7play_bot/app"}')"><div class="ic">${I.tg}</div><div><b>+1 вращение <span class="o">в Telegram</span></b><div class="sub">Открой приложение 7PLAY — вращение ждёт тебя</div></div></div>`;
+  return `<div class="panel">
+    <h1 class="center">Колесо <span class="o">фортуны</span></h1>
+    <div class="sub center">1 вращение за каждые 5 000 ₸ пополнения · главный приз ${fmt(top)}</div>
+    <div class="wwrap"><div class="pin">${I.pin}</div>${wheelSVG(s.wheel)}<div class="hubc">7</div></div>
+    <div class="spinrow"><button class="btn" id="spinb" ${spins ? "" : "disabled"} onclick="spin()">Крутить</button>
+      <div class="avail"><span class="dot"></span>${spins ? `Доступно вращений: ${spins}` : "Пополни от 5 000 ₸ — и крути"}</div></div>
+    ${tgCard}</div>`;
 }
 
-function render() {
-  const s = S.st, nb = s.nb, cs = s.cs;
-  const tgSpin = s.tg?.bonus ? 1 : 0, spins = s.wheelLeft + tgSpin;
-  let cases = "";
+function chips(items) {
+  const vs = items.map(amt).sort((x, y) => x - y), mx = vs[vs.length - 1];
+  return `<div class="chips">${vs.map((v) => `<span class="${v >= 5000 && v === mx ? "max" : v >= 1000 ? "big" : ""}">${fmt(v)}</span>`).join("")}</div>`;
+}
+const status = (ok, text) => `<div class="status ${ok ? "" : "wait"}"><span class="dot"></span>${text}</div>`;
+function caseRow(icon, title, sub, ready, kind) {
+  return `<div class="crow"><div class="ic">${icon}</div><div style="min-width:0"><div class="t">${title}</div><div class="sub">${sub}</div></div>
+    <button class="btn" ${ready ? "" : "disabled"} onclick="openCase('${kind}')">Открыть</button></div>`;
+}
+function casesTab(s) {
+  const nb = s.nb, cs = s.cs; let h = "";
   if (nb.on) {
-    const ready = !nb.today && nb.sessMin >= nb.need;
-    cases += caseCard("🎁", `Кейс новичка ${nb.n + 1}/8`, nb.today ? "Сегодня открыт · следующий — в следующий визит" :
-      ready ? "Готов к открытию" : `Откроется после ${nb.need} мин игры сегодня · осталось ${nb.need - Math.max(0, nb.sessMin)} мин`, ready, "nb",
-      !nb.today && !ready ? Math.min(100, nb.sessMin / nb.need * 100) : null, `Ещё ${nb.left} дн. для новичков`);
-  }
-  if (!nb.on) {
+    const cur = nb.n + 1, ready = !nb.today && nb.sessMin >= nb.need;
+    const st = Array.from({ length: 8 }, (_, i) => { const k = i + 1;
+      const cls = k <= nb.n ? "done" : k === cur ? "cur" : (k % 2 === 0 || k === 8) ? "boost" : ""; return `<span class="${cls}">${k === 8 ? "★" : k}</span>`; }).join("");
+    h += `<h2>Кейсы <span class="o">новичка</span></h2><div class="sub">Один кейс за визит · после 60 минут игры · осталось дней: ${nb.left}</div>
+      <div class="steps">${st}</div>
+      ${caseRow(I.box, `Кейс ${cur} из 8`, `До ${fmt(Math.max(...nb.items.map(amt)))} бонусов`, ready, "nb")}
+      ${chips(nb.items)}
+      ${status(ready, nb.today ? "Сегодня открыт · следующий — в следующий визит" : ready ? "Кейс готов — открывай" : `Ещё ${nb.need - Math.max(0, nb.sessMin)} мин игры до кейса`)}`;
+  } else {
     const ready = !cs.today && cs.morning && cs.sessMin >= cs.need;
-    const d = cs.today ? "Дневной кейс уже открыт · завтра снова" : !cs.morning ? `Играй с ${String(cs.from).padStart(2, "0")}:00 до ${cs.to}:00 — 60 мин и кейс твой` :
-      ready ? "Готов к открытию" : `Ещё ${cs.need - Math.max(0, cs.sessMin)} мин игры до кейса`;
-    cases += caseCard("☀️", "Утренний кейс", d, ready, "am", cs.morning && !cs.today && !ready ? Math.min(100, Math.max(0, cs.sessMin) / cs.need * 100) : null, "до 3 000 бонусов");
+    h += caseRow(I.sun, "Утренний кейс", `${String(cs.from).padStart(2, "0")}:00–${cs.to}:00 · бесплатно после 60 минут игры`, ready, "am")
+      + chips(cs.amItems)
+      + status(ready, cs.today ? "Дневной кейс уже открыт · завтра снова" : !cs.morning ? `Откроется с ${String(cs.from).padStart(2, "0")}:00 до ${cs.to}:00` : ready ? "Кейс готов — открывай" : `Ещё ${cs.need - Math.max(0, cs.sessMin)} мин игры до кейса`);
   }
   if (cs.on) {
     const ready = !cs.today && cs.shop >= cs.shopNeed;
-    cases += caseCard("🍫", "Кейс за заказ", cs.today ? "Дневной кейс уже открыт · завтра снова" : ready ? "Готов к открытию" :
-      `Закажи с ПК от ${fmt(cs.shopNeed)} ₸ · сегодня ${fmt(Math.max(0, cs.shop))} ₸`, ready, "shop",
-      !cs.today && !ready ? Math.min(100, Math.max(0, cs.shop) / cs.shopNeed * 100) : null, "до 5 000 бонусов");
+    h += caseRow(I.bag, "Кейс за заказ", `Закажи в магазине с ПК от ${fmt(cs.shopNeed)} ₸ за день`, ready, "shop")
+      + chips(cs.shopItems)
+      + status(ready, cs.today ? "Дневной кейс уже открыт · завтра снова" : ready ? "Кейс готов — открывай" : `Сегодня заказано на ${fmt(Math.max(0, cs.shop))} ₸ · ещё ${fmt(cs.shopNeed - Math.max(0, cs.shop))} ₸`);
   }
-  $("#app").innerHTML = topBar() + `
-  <h1>Кейсы <span class="o">7PLAY</span></h1>
-  <div class="row"><p class="sub" style="margin:4px 0">${inTG ? "" : "…" + s.phone.slice(-4) + " · "}${CLUBS[S.club]}</p><span class="pill">${s.tickets} 🎟</span></div>
-  ${inTG ? `<div class="seg">${Object.keys(CLUBS).map((c) => `<button class="${c === S.club ? "on" : ""}" onclick="setClub('${c}')">${CLUBS[c].split(" ")[0]}</button>`).join("")}</div>` : ""}
-  ${s.test ? `<div class="test">🧪 Тестовый режим: призы не начисляются</div>` : ""}
-  ${s.jpWin ? `<div class="card" style="border-color:var(--gold)"><b>🏆 Ты выиграл джекпот!</b><div class="code">${s.jpWin.code}</div><div class="hint">Покажи код администратору</div></div>` : ""}
-  <h2>Колесо фортуны</h2>
-  <div class="card" style="padding-top:22px">
-    <div class="wwrap"><div class="ptr"></div>${wheelSVG(s.wheel)}<div class="hub">${spins}</div></div>
-    <button class="btn" id="spinb" ${spins ? "" : "disabled"} onclick="spin()">${spins ? `Крутить · ${spins} ${spins === 1 ? "вращение" : "вращ."}` : "Нет вращений"}</button>
-    ${s.wins?.total ? `<div class="hint" style="color:var(--gold);text-align:center;margin-top:12px">🏆 В ${MONTH[new Date().getMonth()]} гости выиграли ${fmt(s.wins.total)} бонусов${s.wins.best ? ` · главный приз ${fmt(s.wins.best.v)}` : ""}</div>` : ""}
-    <div class="hint">Каждые 5 000 ₸ пополнения = 1 вращение (до 4 за раз), действуют 3 дня.${tgSpin ? " +1 бонусное за подписку на бота." : ""}</div>
-    ${!s.tg?.linked && !inTG ? `<button class="btn ghost sm" onclick="window.open('${s.tg.url}')">+1 вращение за вход в приложение 7PLAY в Telegram</button>` : ""}
-  </div>
-  <h2>Кейсы</h2><div class="cases">${cases}</div>
-  <div class="card"><div class="row"><b>🎟 Джекпот ${fmt(s.jackpot)} бонусов</b></div>
-  <div class="hint">Каждое открытие = билет. Розыгрыш ${s.jpDate}. У тебя ${s.tickets} ${s.tickets === 1 ? "билет" : "билетов"}.</div></div>
-  ${s.codes.length ? `<h2>Мои коды</h2><div class="card feed">${s.codes.map((c) => `<div><b>${c.c}</b><span>${fmt(c.v)} · ${c.t} · ${c.tm}</span></div>`).join("")}</div>` : ""}
-  ${winsBlock(s.wins)}`;
+  return `<div class="panel"><h1>Кейсы <span class="o">7PLAY</span></h1><div class="sub">Один кейс в день · приз приходит промокодом</div>${h}${winsList(s.wins)}</div>`;
+}
+// Последние выигрыши — вид как на старой странице, но только крупные (от 1 000) и призы с бара
+function winsList(w) {
+  const list = Array.isArray(w) ? w : w?.list || [];
+  if (!list.length) return "";
+  return `<h2>Последние <span class="o">выигрыши</span></h2>${list.map((x) => `<div class="wrow"><b>…${x.p}</b><span>${x.t}${x.club ? " · " + CL[x.club] : ""}</span><i>${x.m ? (x.v === 650 ? "Сникерс" : x.v === 950 ? "Gorilla" : "приз") : fmt(x.v)}</i></div>`).join("")}`;
 }
 
-const MONTH = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
-const CL = { auel: "Ауельбекова", sul: "Сулейменова" };
-function ago(t) {
-  const m = Math.round((Date.now() - new Date(t).getTime()) / 6e4);
-  if (m < 60) return m <= 1 ? "только что" : m + " мин назад";
-  const h = Math.round(m / 60); if (h < 24) return h + " ч назад";
-  const d = Math.round(h / 24); return d === 1 ? "вчера" : d + " дн назад";
+function side(s) {
+  const t = s.tickets;
+  return `<div class="panel">
+    ${s.jpWin ? `<div class="jp" style="margin-bottom:16px"><span class="tag">Ты выиграл</span><h3>Джекпот!</h3><p>Код: <b style="font-size:22px;letter-spacing:.1em">${s.jpWin.code}</b> — введи в «Промокод»</p></div>` : ""}
+    <div class="jp"><span class="tag">Каждый месяц</span><h3>Джекпот<br>${fmt(s.jackpot)} бонусов</h3>
+      <p>Каждое вращение и каждый кейс — билет. Участвуют подписчики бота. Розыгрыш ${s.jpDate}</p>
+      <div class="tk"><b>${t} ${plural(t, "билет", "билета", "билетов")}</b><span>у тебя</span></div></div>
+    <div class="how"><div><em>1</em>Крути или открывай</div><div><em>2</em>Получи промокод</div><div><em>3</em>Введи в «Промокод» — приз на счёте</div></div>
+    ${s.codes.length ? `<div class="codes"><h4>Мои <span class="o">коды</span></h4>${s.codes.map((c) => `<div class="crow2"><b>${c.c}</b><span>${fmt(c.v)} · ${c.t} · ${c.tm}</span></div>`).join("")}</div>` : ""}
+  </div>`;
 }
-const prizeTxt = (w) => w.m ? (w.v === 650 ? "Сникерс" : w.v === 950 ? "Gorilla" : "приз с бара") : fmt(w.v) + " бонусов";
-function winsBlock(w) {
-  if (!w || (!w.total && !w.list?.length)) return "";
-  const mon = MONTH[new Date().getMonth()];
-  return `<h2>Выигрыши 7PLAY</h2>
-  ${w.best ? `<div class="card" style="border-color:var(--gold);background:linear-gradient(135deg,#2a1d05,#151518)">
-    <div class="sub" style="color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:.06em">🏆 Главный выигрыш в ${mon}</div>
-    <div style="font-size:34px;font-weight:900;letter-spacing:-.02em;margin:6px 0 2px">${fmt(w.best.v)} <span style="font-size:16px">бонусов</span></div>
-    <div class="sub">…${w.best.p} · ${w.best.t} · ${CL[w.best.club] || ""}</div></div>` : ""}
-  ${w.total ? `<div class="card" style="display:flex;gap:10px;text-align:center">
-    <div style="flex:1"><div style="font-size:22px;font-weight:900;color:var(--or)">${fmt(w.total)}</div><div class="hint" style="margin:0">бонусов выиграли гости в ${mon}</div></div>
-    ${w.bar ? `<div style="flex:1"><div style="font-size:22px;font-weight:900;color:var(--or)">${w.bar}</div><div class="hint" style="margin:0">призов с бара</div></div>` : ""}</div>` : ""}
-  ${w.list?.length ? `<div class="card feed"><div class="sub" style="margin-bottom:4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em">🔥 Крупные выигрыши</div>${w.list.map((x) => `<div><span>…${x.p} · ${x.t}<br><small style="opacity:.7">${CL[x.club] || ""} · ${ago(x.at)}</small></span><b style="color:${x.m ? "#fff" : "var(--or)"};text-align:right">${prizeTxt(x)}</b></div>`).join("")}</div>` : ""}`;
+
+function render() {
+  const s = S.st;
+  $("#app").innerHTML = topBar()
+    + (s.test ? `<div class="test">🧪 Тестовый режим: призы не начисляются</div>` : "")
+    + `<div class="tabs"><button class="${S.tab === "wheel" ? "on" : ""}" onclick="setTab('wheel')">Колесо фортуны</button><button class="${S.tab === "cases" ? "on" : ""}" onclick="setTab('cases')">Кейсы</button></div>`
+    + `<div class="grid"><div>${S.tab === "wheel" ? wheelTab(s) : casesTab(s)}</div><div>${side(s)}</div></div>`;
 }
-function caseCard(ic, t, d, ready, kind, prog, note) {
-  return `<div class="case ${ready ? "on" : ""}"><div class="ic">${ic}</div><div style="flex:1;min-width:0"><div class="t">${t}</div><div class="d">${d}</div>
-  ${prog != null ? `<div class="bar"><i style="width:${prog}%"></i></div>` : ""}<div class="d" style="opacity:.7">${note}</div></div>
-  ${ready ? `<div class="go"><button onclick="openCase('${kind}')">Открыть</button></div>` : ""}</div>`;
-}
-function setClub(c) { S.club = c; S.st = null; $("#app").innerHTML = topBar() + '<div class="spin"></div>'; load(); }
+function setTab(t) { S.tab = t; render(); }
 
 async function spin() {
-  if (S.busy) return; S.busy = true; $("#spinb").disabled = true;
+  if (S.busy) return; S.busy = true; $("#spinb").disabled = true; $("#spinb").textContent = "Крутим…";
   const r = await call("play", { kind: "wheel" });
   if (r.err) { S.busy = false; toast(r.err); return load(); }
   const n = S.st.wheel.length, a = 360 / n;
@@ -231,32 +299,46 @@ async function spin() {
   $("#wh").style.transform = `rotate(${S.rot}deg)`; hap("success");
   setTimeout(() => { S.busy = false; showWin(r); }, 5400);
 }
+const KNAME = { nb: ["Кейс", "новичка"], am: ["Утренний", "кейс"], shop: ["Кейс", "за заказ"] };
 async function openCase(kind) {
   if (S.busy) return; S.busy = true;
-  const r = await call("play", { kind });
-  if (r.err) { S.busy = false; toast(r.err); return load(); }
+  const ov = $("#ov"), [k1, k2] = KNAME[kind], icon = kind === "am" ? I.sun : kind === "shop" ? I.bag : I.box;
+  ov.innerHTML = `<div class="k">Открываем</div><h1>${k1} <span class="o">${k2}</span></h1><div class="box"><div class="lid"></div><div class="body">${icon.replace(/"26"/g, '"56"')}</div></div><div class="cap">Открываем кейс…</div>`;
+  ov.style.display = "flex";
+  const [r] = await Promise.all([call("play", { kind }), new Promise((ok) => setTimeout(ok, 1200))]);
+  if (r.err) { S.busy = false; ov.style.display = "none"; toast(r.err); return load(); }
   const items = kind === "nb" ? S.st.nb.items : kind === "am" ? S.st.cs.amItems : S.st.cs.shopItems;
-  const reel = $("#reel"), N = 46, W = 112, winAt = 40, arr = [];
-  for (let i = 0; i < N; i++) arr.push(i === winAt ? r.id : items[Math.floor(Math.random() * Math.min(items.length, i % 7 ? 3 : items.length))]);
-  reel.innerHTML = arr.map((id) => `<div class="it ${rar(id)}"><b>${nm(id)}</b><span>${unit(id)}</span></div>`).join("");
-  reel.style.transition = "none"; reel.style.transform = "translateX(0)";
-  $("#win").style.display = "none"; $("#ov").style.display = "flex";
-  const sw = reel.parentElement.clientWidth, off = winAt * W + 10 + 52 - sw / 2 + (Math.random() - .5) * 70;
-  requestAnimationFrame(() => requestAnimationFrame(() => { reel.style.transition = "transform 6s cubic-bezier(.1,.75,.1,1)"; reel.style.transform = `translateX(${-off}px)`; }));
-  setTimeout(() => { hap("success"); S.busy = false; showWin(r, true); }, 6200);
+  const low = items.filter((x) => amt(x) < 1000), N = 44, winAt = 38, W = 170, arr = [];
+  for (let i = 0; i < N; i++) { const pool = Math.random() < .82 && low.length ? low : items; arr.push(pool[Math.floor(Math.random() * pool.length)]); }
+  arr[winAt] = r.id;
+  ov.innerHTML = `<div class="k">Открываем</div><h1>${k1} <span class="o">${k2}</span></h1>
+    <div class="strip"><div class="mark"></div><div class="reel" id="reel">${arr.map((id, i) => `<div class="it ${id[0] === "m" ? "m" : ""}" data-i="${i}"><b>${nm(id)}</b><span>${id[0] === "m" ? "приз с бара" : "бонусов"}</span></div>`).join("")}</div></div>
+    <div class="cap">Лента крутится — приз под оранжевой меткой</div><button class="skip" onclick="finishCase()">Пропустить</button>`;
+  const reel = $("#reel"), sw = reel.parentElement.clientWidth;
+  const off = 16 + winAt * W + 80 - sw / 2 + (Math.random() - .5) * 90;
+  S.caseWin = r; S.caseOff = off;
+  requestAnimationFrame(() => requestAnimationFrame(() => { reel.style.transition = "transform 6s cubic-bezier(.08,.7,.1,1)"; reel.style.transform = `translateX(${-off}px)`; }));
+  S.caseT = setTimeout(finishCase, 6300);
 }
-function showWin(r, inOv) {
-  const html = `<div class="sub">${r.money ? "Твой приз" : "Ты выиграл"}</div><div class="v">${r.money ? r.name : fmt(r.val)}</div>
-    <div class="sub">${r.money ? "на баре клуба" : "бонусов на баланс"}</div>
-    ${r.test ? `<div class="test">🧪 Тестовый режим — код не действует</div>` : ""}
-    <div class="code" onclick="copy('${r.code}')">${r.code}</div>
-    <div class="hint">${r.money ? "Покажи код администратору — выдаст приз." : "Активируй промокод в Langame или покажи администратору."} Код сохранён в «Мои коды».</div>
-    <button class="btn" onclick="closeWin()">Отлично</button>`;
-  const w = $("#win"); w.innerHTML = html; w.style.display = "block";
-  if (!inOv) { $("#reel").innerHTML = ""; $("#ov").style.display = "flex"; $(".strip").style.display = "none"; } else $(".strip").style.display = "block";
+function finishCase() {
+  if (!S.caseWin) return; clearTimeout(S.caseT);
+  const reel = $("#reel"); if (reel) { reel.style.transition = "none"; reel.style.transform = `translateX(${-S.caseOff}px)`; reel.querySelector('[data-i="38"]')?.classList.add("win"); }
+  const r = S.caseWin; S.caseWin = null; hap("success");
+  setTimeout(() => { S.busy = false; showWin(r); }, 700);
 }
-function closeWin() { $("#ov").style.display = "none"; $(".strip").style.display = "block"; load(); }
-function copy(c) { navigator.clipboard?.writeText(c).then(() => toast("Код скопирован")).catch(() => {}); }
+function showWin(r) {
+  const ov = $("#ov");
+  ov.innerHTML = `<div class="modal"><div class="k">Твой выигрыш</div>
+    <div class="v">${r.money ? r.name : fmt(r.val)}</div><div class="u">${r.money ? fmt(r.val) + " ₸ · приз с бара" : "бонусов"}</div>
+    ${r.test ? `<div class="test" style="margin-top:14px">🧪 Тестовый режим — код не действует</div>` : ""}
+    <div class="code">${r.code}</div>
+    <button class="btn white wide" onclick="copy('${r.code}')">Скопировать код</button>
+    <div class="hint">${r.money ? "Покажи код администратору — он выдаст приз. " : "Закрой это окно, на главном экране нажми <b>«Промокод»</b> рядом с «Пополнить», введи код и нажми <b>«Активировать»</b>. "}Код не потеряется: он остаётся на этой странице в блоке <b>«Мои коды»</b>.</div>
+    <button class="btn wide" onclick="closeWin()">Понятно</button></div>`;
+  ov.style.display = "flex";
+}
+function closeWin() { $("#ov").style.display = "none"; load(); }
+function copy(c) { (navigator.clipboard?.writeText(c) || Promise.reject()).then(() => toast("Код скопирован")).catch(() => toast("Код: " + c)); }
 
 if (inTG) load(); else loginView();
 </script>
