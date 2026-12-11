@@ -141,7 +141,7 @@ function nav() {
 function go(tab) {
   if (tab === "gift") {
     const club = state.player?.club_id || "auel";
-    tg?.openLink ? tg.openLink(`${CASES}?club=${club}&src=miniapp`) : window.open(`${CASES}?club=${club}&src=miniapp`);
+    location.href = `cases.html?club=${club}`;
     return;
   }
   clearInterval(poll); state.tab = tab; render();

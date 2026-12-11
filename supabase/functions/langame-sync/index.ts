@@ -135,6 +135,50 @@ async function saveGuests(c: Club, rows: any[]) {
   return out.length;
 }
 
+// Кейсы: пополнения за последние 3 дня (колесо: 1 вращение за каждые 5 000 в одном пополнении).
+async function syncTopups(c: Club) {
+  let page = 1, pages = 1, n = 0;
+  do {
+    const r = await lg(c, "/balances/list", { date_from: ymd(-2), date_to: ymd(0), page });
+    const out = r.data.map((b: any) => {
+      const at = String(b.date ?? b.date_insert ?? b.created_at ?? "").slice(0, 10) || ymd(0);
+      return { club_id: c.id, key: String(b.id ?? `${b.phone}|${b.amount}|${b.date ?? b.date_insert ?? ""}`), phone: phone(b.phone), amount: Number(b.amount) || 0, at };
+    });
+    if (out.length) { const { error } = await db.from("lg_topups").upsert(out); if (error) throw error; }
+    n += out.length; pages = r.pages;
+    if (!r.data.length) break;
+    page++;
+  } while (page <= pages && left() > 5000);
+  return n;
+}
+// Кейсы: заказы с ПК за сегодня (покупки, привязанные к аккаунту гостя).
+async function syncOrders(c: Club) {
+  const day = ymd(0), map: Record<string, number> = {};
+  let page = 1, pages = 1;
+  do {
+    const r = await lg(c, "/products/expense", { date_from: day, date_to: day, page });
+    for (const x of r.data) {
+      if (Number(x.cancel) === 1 || String(x.date).slice(0, 10) !== day) continue;
+      const g = String(x.real_guest_id ?? "");
+      if (!g || g === "0" || g === "null") continue;
+      map[g] = (map[g] ?? 0) + (Number(x.price_sale) || 0) * (Number(x.count) || 1);
+    }
+    pages = r.pages;
+    if (!r.data.length) break;
+    page++;
+  } while (page <= pages && left() > 5000);
+  const out = Object.entries(map).map(([g, t]) => ({ club_id: c.id, day, guest_id: Number(g), total: Math.round(t) }));
+  if (out.length) { const { error } = await db.from("lg_orders_day").upsert(out); if (error) throw error; }
+  return out.length;
+}
+// Новые гости (для кейсов новичка) — первая и последняя страница списка каждый запуск.
+async function syncGuestsTail(c: Club) {
+  const first = await lg(c, "/guests/list", { page: 1 });
+  let n = await saveGuests(c, first.data);
+  if (first.pages > 1) { const last = await lg(c, "/guests/list", { page: first.pages }); n += await saveGuests(c, last.data); }
+  return n;
+}
+
 Deno.serve(async (req) => {
   t0 = Date.now();
   // Доступ: секрет расписания из Vault (заголовок x-cron-secret)
@@ -147,6 +191,12 @@ Deno.serve(async (req) => {
 
   for (const c of list) {
     try { report[`${c.id}_recent`] = await syncRecent(c); } catch (e) { report[`${c.id}_recent_err`] = String(e); }
+  }
+  for (const c of list) {
+    if (left() < 12000) break;
+    try { report[`${c.id}_topups`] = await syncTopups(c); } catch (e) { report[`${c.id}_topups_err`] = String(e); }
+    try { report[`${c.id}_orders`] = await syncOrders(c); } catch (e) { report[`${c.id}_orders_err`] = String(e); }
+    try { report[`${c.id}_gtail`] = await syncGuestsTail(c); } catch (e) { report[`${c.id}_gtail_err`] = String(e); }
   }
   const m0 = ymd(0).slice(0, 8) + "01";
   for (const c of list) {
