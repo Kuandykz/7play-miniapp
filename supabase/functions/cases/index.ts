@@ -345,7 +345,6 @@ Deno.serve(async (req) => {
     const club = b.club === "sul" ? "sul" : "auel";
     let phone = "";
     const tg = await tgUser(String(b.initData ?? ""));
-    console.log(JSON.stringify({ act: b.action, club, init: String(b.initData ?? "").length, tg: !!tg, ph: String(b.phone ?? "").slice(-4) }));
     if (tg) {
       const { data: p } = await db.from("players").select("phone").eq("tg_id", tg).maybeSingle();
       phone = p?.phone ?? "";
