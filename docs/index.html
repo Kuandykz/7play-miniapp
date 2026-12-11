@@ -552,7 +552,7 @@ function renderShop() {
     ${i.status === "mine" ? '<span class="st go">Твоя бронь</span>' : i.status === "reserved" ? '<span class="st">Забронирован</span>' : ""}</div></div>`;
   $("#app").innerHTML = `${LOGO}<h1>Магазин</h1>
   <p class="sub">Б/у оборудование из клубов 7PLAY. Бронь на ${d.hours} ч, забираешь в клубе, оплата наличными.</p>
-  ${d.staff ? `<button class="btn sm" onclick="staffScreen()">Управление магазином</button>` : ""}
+  ${d.staff ? `<button class="btn sm" onclick="staffScreen()">Панель персонала</button>` : ""}
   ${cats.length > 1 ? `<div class="chips"><button class="${!shop.cat ? "on" : ""}" onclick="shopCat('')">Все</button>${cats.map((c) => `<button class="${shop.cat === c ? "on" : ""}" onclick="shopCat('${c}')">${SCAT[c]}</button>`).join("")}</div>` : ""}
   <div class="sgrid" style="margin-top:12px">${list.map(card).join("")}</div>
   ${list.length ? "" : '<div class="card soon"><div class="sub">Сейчас ничего нет в продаже. Загляни позже.</div></div>'}
@@ -592,7 +592,8 @@ let staffD = null;
 async function staffScreen() {
   state.tab = "shop"; clearInterval(poll);
   $("#app").innerHTML = `${LOGO}<div class="spin"></div>` + nav();
-  try { staffD = await api("staff_items"); } catch (e) { return toast(e.message); }
+  try { const [a, b] = await Promise.all([api("staff_items"), api("staff_disputes")]); staffD = a; staffD.disputes = b.disputes; }
+  catch (e) { return toast(e.message); }
   renderStaff();
 }
 function renderStaff() {
@@ -602,7 +603,17 @@ function renderStaff() {
     <img src="${esc(i.photos[0] || "")}" style="width:52px;height:52px;border-radius:12px;object-fit:cover"><div><b>${esc(i.title)}</b><div class="sub">${money(i.sold_price || i.price)} ₸ · ${i.club_id === "auel" ? "Ауэл" : "Сул"}</div></div></div></div>${btns}</div>`;
   const b2 = (a, b) => `<div class="row" style="gap:8px">${a}${b}</div>`;
   const B = (t, fn, cls = "btn sm") => `<button class="${cls}" onclick="${fn}">${t}</button>`;
-  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('shop')">← Магазин</button><h1>Управление</h1>
+  const ds = d.disputes || [];
+  const dcard = (x) => { const m = x.match; return `<div class="mrow" style="border-color:var(--or)">
+    <div class="row"><b>${m.kind === "cup" ? "Кубок " : "Вызов "}${m.format}${x.level === "dayana" ? ' · <span class="o">к управляющей</span>' : ""}</b><span class="sub">${when(x.created_at)}</span></div>
+    <div class="vs">${esc(m.a.name)} ${m.score_a ?? "?"} : ${m.score_b ?? "?"} ${esc(m.b.name)}</div>
+    <div class="sub">A: ${m.a.members.map(esc).join(", ")} · Б: ${m.b.members.map(esc).join(", ")}<br>Счёт сообщил ${esc(x.reported_by || "—")}, оспорил ${esc(x.opened_by || "—")}${x.reason ? `: «${esc(x.reason)}»` : ""}</div>
+    ${m.match_url ? `<a href="#" onclick="tg?.openLink('${esc(m.match_url)}');return false">Открыть матч на FASTCUP →</a>` : ""}
+    ${x.chat.length ? `<details><summary class="sub">Чат матча (${x.chat.length})</summary><div class="sub" style="margin-top:6px">${x.chat.map((c) => `<b>${esc(c.nick || "7PLAY")}:</b> ${esc(c.body)}`).join("<br>")}</div></details>` : ""}
+    <div class="row" style="gap:8px"><button class="btn sm" onclick="resolveD(${x.id},'win_a')">Победа ${esc(m.a.name)}</button><button class="btn sm" onclick="resolveD(${x.id},'win_b')">Победа ${esc(m.b.name)}</button></div>
+    <button class="btn ghost sm" onclick="resolveD(${x.id},'replay')">Переиграть</button></div>`; };
+  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('shop')">← Магазин</button><h1>Панель персонала</h1>
+  ${ds.length ? `<h2>⚖️ Споры — ${ds.length}</h2><p class="sub">Посмотри матч на FASTCUP и чат, затем реши. Elo и сетка кубка обновятся сами.</p><div class="lst">${ds.map(dcard).join("")}</div><h2>Магазин</h2>` : `<div class="sub" style="margin-bottom:10px">Открытых споров нет ✅</div>`}
   <div class="card or"><div class="row"><b>Продано за 30 дней</b><b>${d.sold30.count} шт · ${money(d.sold30.sum)} ₸</b></div>
   <div class="sub" style="color:#fff">${d.staff.role === "manager" ? "Оба клуба" : "Клуб " + CLUBS2[d.staff.club_id]} · наличные сдаются в кассу</div></div>
   <button class="btn" onclick="itemForm()">+ Добавить товар</button>
@@ -613,9 +624,14 @@ function renderStaff() {
   ${by("sold").length ? `<h2>Продано</h2><div class="lst">${by("sold").slice(0, 30).map((i) => row(i, `<div class="sub">${new Date(i.sold_at).toLocaleDateString("ru-RU")} · продал ${esc(i.seller?.nick || "—")}${i.buyer ? "" : ""}</div>`)).join("")}</div>` : ""}` + nav();
 }
 function ask(text) { return new Promise((r) => tg?.showConfirm ? tg.showConfirm(text, r) : r(window.confirm(text))); }
+async function resolveD(id, res) {
+  if (!(await ask(res === "replay" ? "Назначить переигровку?" : "Засчитать победу? Решение окончательное."))) return;
+  try { const r = await api("staff_resolve", { dispute_id: id, resolution: res }); staffD.disputes = r.disputes; haptic("success"); toast("Решение отправлено игрокам"); renderStaff(); }
+  catch (e) { haptic("error"); toast(e.message); }
+}
 async function staffAct(action, id) {
   if (action === "staff_sold" && !(await ask("Товар отдан и деньги получены?"))) return;
-  try { staffD = await api(action, { item_id: id }); haptic("success"); renderStaff(); }
+  try { const dd = staffD.disputes; staffD = await api(action, { item_id: id }); staffD.disputes = dd; haptic("success"); renderStaff(); }
   catch (e) { haptic("error"); toast(e.message); }
 }
 let form = { keep: [], fresh: [] };
@@ -657,10 +673,11 @@ function shrink(file) {
 async function itemSave(defClub) {
   const btn = $("#fsave"); btn.disabled = true; btn.textContent = "Загружаю…";
   try {
+    const dd = staffD.disputes;
     staffD = await api("staff_item_save", { id: form.id, club_id: $("#fclub .on")?.dataset.v || defClub, category: $("#fcat").value,
       title: $("#ftitle").value, condition: $("#fcond").value, price: Number($("#fprice").value.replace(/\D/g, "")),
       keep_photos: form.keep, new_photos: form.fresh });
-    haptic("success"); toast("Готово — товар в магазине"); renderStaff();
+    staffD.disputes = dd; haptic("success"); toast("Готово — товар в магазине"); renderStaff();
   } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; btn.textContent = "Сохранить"; }
 }
 
@@ -705,7 +722,7 @@ async function start() {
     if (r.player && sp === "prizes") { state.tab = "top"; rt.view = "prizes"; }
     if (r.player && sp === "top") { state.tab = "top"; }
     if (r.player && sp === "shop") { state.tab = "shop"; }
-    if (r.player && sp === "shop_staff") { state.tab = "shop"; return staffScreen(); }
+    if (r.player && (sp === "shop_staff" || sp.startsWith("dispute_"))) { state.tab = "shop"; return staffScreen(); }
     render();
   }
   catch (e) { $("#app").innerHTML = `${LOGO}<div class="center"><h1>Ошибка</h1><p class="sub">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Обновить</button></div>`; }

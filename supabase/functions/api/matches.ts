@@ -1,5 +1,5 @@
 // Вызовы 1v1 / 2v2, команды 2v2, чат матча, результат и подтверждение.
-import { ApiError, db, DIV_ORDER, Me, notify } from "./shared.ts";
+import { ApiError, db, DIV_ORDER, matchClub, Me, notify, staffFor } from "./shared.ts";
 
 const FORMATS = ["1v1", "2v2"]; // 5v5 — этап 2
 const FASTCUP_RE = /^https:\/\/([a-z0-9-]+\.)*fastcup\.net\/\S+$/i;
@@ -325,8 +325,12 @@ export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) =
     if (!view(m, ts, me).can.dispute) throw new ApiError("forbidden", "Оспорить может капитан соперника", 403);
     const reason = String(b.reason ?? "").trim().slice(0, 500);
     await db.from("matches").update({ status: "disputed" }).eq("id", m.id).eq("status", "reported");
-    await db.from("disputes").insert({ match_id: m.id, opened_by: me.id, reason });
+    const { data: d } = await db.from("disputes").insert({ match_id: m.id, opened_by: me.id, reason }).select("id").single();
     await sysMsg(m.id, `${me.nick} оспорил результат${reason ? ": " + reason : ""}. Решит администратор смены.`);
+    const club = await matchClub(m);
+    let admins = await staffFor(club, false);
+    if (!admins.length) { admins = await staffFor(club, true); await db.from("disputes").update({ level: "dayana" }).eq("id", d!.id); }
+    await notify(admins, `⚖️ Спор: ${ts[m.team_a].name} ${m.score_a ?? "?"}:${m.score_b ?? "?"} ${ts[m.team_b].name} (${m.kind === "cup" ? "кубок " : ""}${m.format}).\nОспорил ${me.nick}${reason ? ": «" + reason + "»" : ""}.\nПосмотри матч на FASTCUP и реши. Через 2 ч без решения спор уйдёт управляющей.`, `dispute_${d!.id}`);
     return matchActions.match_get(me, { match_id: m.id });
   },
 };

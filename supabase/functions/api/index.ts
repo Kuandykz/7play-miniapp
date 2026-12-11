@@ -6,6 +6,7 @@ import { ApiError, db, Me } from "./shared.ts";
 import { matchActions } from "./matches.ts";
 import { ratingActions } from "./ratings.ts";
 import { shopActions } from "./shop.ts";
+import { disputeActions } from "./disputes.ts";
 import { cupActions } from "./cups.ts";
 
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
@@ -229,7 +230,7 @@ Deno.serve(async (req) => {
     const p = await playerByTg(tg.id);
     if (p?.banned) return json({ error: "banned", message: "Доступ ограничен. Обратитесь к администратору клуба" }, 403);
     const action = String(body.action);
-    const ext = matchActions[action] ?? cupActions[action] ?? ratingActions[action] ?? shopActions[action];
+    const ext = matchActions[action] ?? cupActions[action] ?? ratingActions[action] ?? shopActions[action] ?? disputeActions[action];
     if (ext) {
       if (!p) return json({ error: "no_profile", message: "Сначала создайте профиль" }, 404);
       const { data: me } = await db.from("players").select("id, nick, division, club_id, tg_id").eq("id", p.id).single();
