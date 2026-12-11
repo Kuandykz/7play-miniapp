@@ -71,7 +71,7 @@ input:focus{border-color:var(--or)}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div><p class="sub" id="ldr" style="text-align:center">Загружаем кейсы… <span style="opacity:.5">v5</span></p></div>
+<div id="app"><div class="spin"></div><p class="sub" id="ldr" style="text-align:center">Загружаем кейсы… <span style="opacity:.5">v6</span></p></div>
 <div class="ov" id="ov"><div class="strip"><div class="line"></div><div class="reel" id="reel"></div></div><div class="win" id="win"></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -133,15 +133,21 @@ function needPhone() {
 }
 
 function wheelSVG(w) {
+  // Цвета как на баннере: тёмные секторы, оранжевые — крупные бонусы, белые — призы с бара.
   const n = w.length, R = 100, a = 360 / n; let s = "";
   w.forEach((id, i) => {
     const a0 = (i * a - 90 - a / 2) * Math.PI / 180, a1 = ((i + 1) * a - 90 - a / 2) * Math.PI / 180;
-    const big = +id.slice(1) >= 5000, col = big ? "#FFC83D" : id[0] === "m" ? "#a45bff" : i % 2 ? "#1d1d22" : "#FF5A00";
-    s += `<path d="M100 100L${100 + R * Math.cos(a0)} ${100 + R * Math.sin(a0)}A${R} ${R} 0 0 1 ${100 + R * Math.cos(a1)} ${100 + R * Math.sin(a1)}Z" fill="${col}" stroke="#0E0E10" stroke-width="1.5"/>`;
-    const tx = 100 + 66 * Math.cos((i * a - 90) * Math.PI / 180), ty = 100 + 66 * Math.sin((i * a - 90) * Math.PI / 180);
-    s += `<text x="${tx}" y="${ty}" fill="${big ? "#0E0E10" : "#fff"}" font-size="${id[0] === "m" ? 8 : 11}" font-weight="900" font-family="Montserrat" text-anchor="middle" dominant-baseline="middle" transform="rotate(${i * a} ${tx} ${ty})">${nm(id)}</text>`;
+    const v = +id.slice(1), money = id[0] === "m", big = !money && v >= 1000;
+    const fill = money ? "#F2F2F2" : big ? "#FF5A00" : i % 2 ? "#17171B" : "#222228";
+    const ink = money ? "#0E0E10" : "#fff";
+    s += `<path d="M100 100L${100 + R * Math.cos(a0)} ${100 + R * Math.sin(a0)}A${R} ${R} 0 0 1 ${100 + R * Math.cos(a1)} ${100 + R * Math.sin(a1)}Z" fill="${fill}" stroke="#0E0E10" stroke-width="1"/>`;
+    // подпись вдоль радиуса: от края к центру, крупно и без наложений
+    const label = money ? nm(id).toUpperCase() : fmt(v);
+    const fs = money ? 8.5 : label.length > 4 ? 11 : 13;
+    const ang = i * a - 90, left = Math.cos(ang * Math.PI / 180) < -0.01; // левая половина — переворачиваем, чтобы в покое всё читалось
+    s += `<text x="${left ? 100 - 92 : 100 + 92}" y="100" fill="${ink}" font-size="${fs}" font-weight="900" font-family="Montserrat,Arial" text-anchor="${left ? "start" : "end"}" dominant-baseline="central" transform="rotate(${left ? ang + 180 : ang} 100 100)">${label}</text>`;
   });
-  return `<svg id="wh" viewBox="0 0 200 200" style="transform:rotate(${S.rot}deg)"><circle cx="100" cy="100" r="100" fill="#0E0E10"/>${s}</svg>`;
+  return `<svg id="wh" viewBox="0 0 200 200" style="transform:rotate(${S.rot}deg)"><circle cx="100" cy="100" r="100" fill="#0E0E10"/>${s}<circle cx="100" cy="100" r="99" fill="none" stroke="#FF5A00" stroke-width="2"/></svg>`;
 }
 
 function render() {
