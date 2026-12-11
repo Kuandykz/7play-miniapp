@@ -1,5 +1,5 @@
 // Кейсы ↔ Supabase (новая страница кейсов в приложении 7PLAY).
-// Отдельный файл: контроль.gs не меняется. Запуск — триггер раз в 5 минут (casesSupaSetup).
+// Отдельный проект Apps Script «7PLAY Кейсы ↔ Supabase» (в «7PLAY LANGAME» лимит 20 триггеров занят). Запуск — триггер раз в 5 минут (casesSupaSetup).
 // Секрет: Свойства скрипта → CASES_SYNC_SECRET (вставляет владелец, значение — settings.cases_sync_secret в Supabase).
 //
 // Пока работают обе страницы, пул делится: часть свободных кодов получает статус «выдан» с телефоном «Supabase» —
@@ -61,7 +61,7 @@ function casesSupaSync() {
 
     // 3) Новые открытия на новой странице → «Кейсы: открытия» и отметка кода в пуле.
     if (out.log && out.log.length) {
-      logSh.getRange(logSh.getLastRow() + 1, 1, out.log.length, 8).setValues(out.log.map(function (r) { return r.slice(1); }));
+      out.log.forEach(function (r) { logSh.appendRow(r.slice(1)); }); // appendRow — безопасно при одновременной записи старой страницей
       const idx = {};
       for (let i = 1; i < pv.length; i++) idx[String(pv[i][0])] = i;
       out.log.forEach(function (r) {
