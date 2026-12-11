@@ -143,7 +143,7 @@ function go(tab) {
   if (tab === "gift") {
     const club = state.player?.club_id || "auel";
     // Новая страница кейсов (Supabase) включается после первой синхронизации пула: NEW_CASES = true
-    if (NEW_CASES) { location.href = `cases.html?club=${club}`; return; }
+    if (NEW_CASES) { location.href = `cases.html?club=${club}&v=${Date.now()}`; return; }
     tg?.openLink ? tg.openLink(`${CASES}?club=${club}&src=miniapp`) : window.open(`${CASES}?club=${club}&src=miniapp`);
     return;
   }
