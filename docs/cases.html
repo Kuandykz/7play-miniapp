@@ -88,9 +88,11 @@ function hap(t) { try { tg?.HapticFeedback?.notificationOccurred(t); } catch (_)
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#0E0E10"); tg.setBackgroundColor("#0E0E10"); } catch (_) {} }
 
 async function call(action, extra = {}) {
-  const r = await fetch(FN, { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action, club: S.club, phone: S.phone, initData: tg?.initData || "", ...extra }) });
-  return r.json().catch(() => ({ err: "Нет связи с сервером" }));
+  try {
+    const r = await fetch(FN, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined,
+      body: JSON.stringify({ action, club: S.club, phone: S.phone, initData: tg?.initData || "", ...extra }) });
+    return await r.json();
+  } catch (_) { return { err: "Нет связи с сервером — проверь интернет и нажми «Обновить»", net: true }; }
 }
 
 function head() {
@@ -118,7 +120,7 @@ let idle; function armIdle() { if (inTG) return; clearTimeout(idle); idle = setT
 
 async function load() {
   const r = await call("state");
-  if (r.err) { if (r.need_phone) return needPhone(); toast(r.err); if (!inTG) return; $("#app").innerHTML = head() + `<div class="card sub">${r.err}</div>`; return; }
+  if (r.err) { if (r.need_phone) return needPhone(); toast(r.err); if (!inTG && !r.net) return; $("#app").innerHTML = head() + `<div class="card sub">${r.err}</div><button class="btn" onclick="location.reload()">Обновить</button>`; return; }
   S.st = r; render(); armIdle();
 }
 function needPhone() {

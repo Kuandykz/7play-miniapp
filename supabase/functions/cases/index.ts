@@ -196,7 +196,11 @@ async function jpWin(phone: string) {
 }
 
 async function state(phone: string, club: string) {
-  await fresh(club);
+  // страница открывается быстро: ждём свежие данные не дольше 1,5 с, остальное догрузится в фоне
+  const f = fresh(club);
+  await Promise.race([f, new Promise((r) => setTimeout(r, 1500))]);
+  // @ts-ignore EdgeRuntime есть в Supabase Edge
+  try { EdgeRuntime.waitUntil(f); } catch (_) { /* */ }
   const c = await cfg();
   const u = await used(phone, club, c);
   const earned = await earnedSpins(club, phone, c);
