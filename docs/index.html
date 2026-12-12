@@ -192,6 +192,8 @@ const NEW_CASES = true;
 const CASES = "https://script.google.com/macros/s/AKfycbwUSXzrF3xN3Lhl_6MGv60C8_Zn1wwRnwquxZPacvCg6lYvWMypCda4aNZ0JpXE_P8aUw/exec";
 const tg = window.Telegram?.WebApp;
 const CLUBS = { auel: "Ауельбекова 41а", sul: "Сулейменова 23/5" };
+const GROUP = "https://t.me/+_SGH-z7SO8BjZWUy"; // общий чат «7PLAY Кокшетау» (темы: акции, ищу тиммейта, турниры и топ, отзывы, флуд)
+function openGroup() { tg?.openTelegramLink ? tg.openTelegramLink(GROUP) : window.open(GROUP); }
 const BOOKING = { auel: "https://booking.langame.ru/beq9AedN", sul: "https://booking.langame.ru/16Xp6R9L" };
 function openLink(u) { tg?.openLink ? tg.openLink(u) : window.open(u); }
 function bookBtn(cls = "btn ghost sm") { const c = state.player?.club_id || "auel"; return `<button class="${cls}" onclick="openLink(BOOKING['${c}'])">Забронировать ПК · ${CLUBS[c].split(" ")[0]}</button>`; }
@@ -400,6 +402,8 @@ function profileScreen() {
   ${gameCard(p)}
   <h3 class="sec">Последние матчи</h3>
   <div id="mlist">${matchesBlock()}</div>
+  <h3 class="sec">Сообщество</h3>
+  <div class="glist"><button class="gi" onclick="openGroup()"><span class="gic" style="background:#229ED9"><svg viewBox="0 0 24 24" width="17" height="17" fill="#fff"><path d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6zM9.9 14.4l8.5-7.7c.4-.3-.1-.5-.6-.2L7.3 13.5"/></svg></span><div class="gt"><b>Чат 7PLAY Кокшетау</b><div class="sub">Ищи тиммейтов · турниры · акции</div></div>${CHEV}</button></div>
   <h3 class="sec">Аккаунт</h3>
   <div class="glist">
     <button class="gi" onclick="teamScreen()"><span class="gic" style="background:#FF5A00"><svg viewBox="0 0 24 24" width="18" height="18" fill="#fff"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5zm12.6 0c0-1.9-.7-3.5-1.9-4.6.8-.4 1.8-.6 2.8-.6 2.9 0 5.5 1.9 5.5 5.2z"/></svg></span><b style="flex:1">Команды</b><span class="sub" id="tval">${team === undefined ? "" : team ? esc(team.name) : "Нет"}</span>${CHEV}</button>
@@ -543,6 +547,7 @@ async function fightScreen() {
     <div class="gt" onclick="openPlayer('${esc(x.nick)}')"><b>${esc(x.nick)}</b><div class="sub">${DIV[x.division]} · ${CLUBS[x.club_id].split(" ")[0]}</div></div>
     ${x.can_play ? `<button class="pbtn" onclick="newChallenge('${esc(x.nick)}')">Вызвать</button>` : '<span class="sub">нет FASTCUP</span>'}</div>`).join("")}</div>`
     : empty("Сейчас в клубах никого · брось открытый вызов")}
+  <button class="gi glone" onclick="openGroup()"><span class="gic" style="background:#229ED9">🎮</span><div class="gt"><b>Ищу тиммейта</b><div class="sub">Найди напарника в общем чате</div></div>${CHEV}</button>
   ${sec("Открытые вызовы")}
   ${d.open.length ? `<div class="glist">${d.open.map(mrow).join("")}</div>` : empty("Никто не ищет соперника", `<button class="lnk" onclick="newChallenge()">Создать</button>`)}
   ${done.length ? sec("История") + `<div class="glist">${done.map(mrow).join("")}</div>` : ""}
