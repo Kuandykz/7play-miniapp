@@ -656,7 +656,7 @@ async function teamAct(action, data) {
 const money = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const CSTAT = { registering: ["Запись", "go"], running: ["Идёт", "ok"], finished: ["Завершён", ""] };
 function przLine(p, fmt) { return `<div class="prz">${p.map((x, i) => `<span>${i + 1} · ${money(x)}</span>`).join("")}</div>`; }
-let cupF = "all";
+let cupF = "1v1";
 async function cupScreen() {
   tabScr("Кубки", "Сетка на 8 · старт когда набрались · призы бонусами", skel(4));
   let d; try { d = await api("cups_list"); } catch (e) { return toast(e.message); }
@@ -665,18 +665,19 @@ async function cupScreen() {
 }
 function renderCups() {
   const d = state.cups;
-  const f = (c) => cupF === "all" || c.format === cupF;
+  const f = (c) => c.format === cupF && c.division === d.my_division; // записаться можно только в кубок своего дивизиона
   const row = (c) => { const [t, k] = CSTAT[c.status]; const mine = c.division === d.my_division;
     return `<button class="gi" onclick="openCup('${c.id}')"><span class="gic" style="background:${c.status === "finished" ? "#2c2c33" : "#FF5A00"}">🏆</span>
-    <div class="gt"><b>${c.format} · ${DIV[c.division]}${mine ? ' <span class="badge">твой</span>' : ""}</b>
+    <div class="gt"><b>Кубок ${c.format} · ${DIV[c.division]}</b>
     <div class="sub">${c.status === "registering" ? `${c.players} из ${c.size}${c.joined ? " · ты в сетке" : ""}` : c.status === "running" ? ["", "1/4 финала", "Полуфиналы", "Финал"][c.round] || "Идёт" : "Победитель " + esc(c.winner || "—")}</div></div>
     ${c.status !== "finished" ? `<b class="o">${money(c.prizes[0])}</b>` : `<span class="st ${k}">${t}</span>`}${CHEV}</button>`; };
   const reg = d.cups.filter((c) => c.status === "registering" && f(c)).sort((a, b) => (b.division === d.my_division) - (a.division === d.my_division));
   const run = d.cups.filter((c) => c.status === "running" && f(c)), fin = d.cups.filter((c) => c.status === "finished" && f(c)).slice(0, 5);
   tabScr("Кубки", "Сетка на 8 · старт когда набрались · призы бонусами", `
-  <div class="segc" style="margin:4px 0 6px">${[["all", "Все"], ["1v1", "1v1"], ["2v2", "2v2"]].map(([k, t]) => `<button class="${cupF === k ? "on" : ""}" onclick="cupF='${k}';renderCups()">${t}</button>`).join("")}</div>
+  <div class="segc" style="margin:4px 0 6px">${[["1v1", "1v1"], ["2v2", "2v2"], ["5v5", "5v5"]].map(([k, t]) => `<button class="${cupF === k ? "on" : ""}" onclick="cupF='${k}';renderCups()">${t}</button>`).join("")}</div>
+  ${cupF === "5v5" ? empty("Кубки 5v5 на 10 игроков", '<span class="st">скоро</span>') : `<div class="sub foot" style="margin:0 4px 4px">Кубки дивизиона <b style="color:#fff">${DIV[d.my_division]}</b> · растёт по победам</div>`}
   ${run.length ? sec("Идут сейчас") + `<div class="glist">${run.map(row).join("")}</div>` : ""}
-  ${sec("Запись открыта")}${reg.length ? `<div class="glist">${reg.map(row).join("")}</div>` : empty("Новые кубки скоро откроются")}
+  ${cupF === "5v5" ? "" : sec("Запись открыта") + (reg.length ? `<div class="glist">${reg.map(row).join("")}</div>` : empty("Новые кубки скоро откроются"))}
   ${fin.length ? sec("Завершённые") + `<div class="glist">${fin.map(row).join("")}</div>` : ""}`);
 }
 async function openCup(id) {
