@@ -168,6 +168,7 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .gt .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inl{flex:1;min-width:0;background:none;border:0;padding:4px 0;font-size:15px}
 #app .gi input[type=datetime-local]{text-align:right}
+.divider{height:1px;background:var(--line);margin:24px 0 4px}
 </style>
 </head>
 <body>
@@ -356,7 +357,7 @@ function gameCard(p) {
   return `<div class="card" id="game">
     <div class="tiles t2">
       <button class="tile" onclick="rt.view='elo';go('top')"><span>Рейтинг 7PLAY</span><b>${e1}</b><i>${t?.place ? "#" + t.place + " из " + t.players + " ›" : "сыграй матч ›"}</i></button>
-      <button class="tile" onclick="rt.view='prizes';go('top')"><span>Бонусы</span><b class="o">${x ? money(x.bonuses) : "—"}</b><i>выиграно за победы ›</i></button>
+      <button class="tile" onclick="myPrizesScreen()"><span>Бонусы</span><b class="o">${x ? money(x.bonuses) : "—"}</b><i>выиграно за победы ›</i></button>
     </div>
     <div class="glist" style="margin-top:12px">${blk("Вызовы", s?.challenge)}${blk("Кубки", s?.cup, s?.cup?.won ? `<span class="badge">🏆 ${s.cup.won}</span>` : "")}</div>
   </div>`;
@@ -735,30 +736,36 @@ const CLUBN = { auel: "Ауельбекова", sul: "Сулейменова" };
 const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
 const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели", challenge_month: "Король вызовов" };
 const PSTAT = { test: ["Тест", ""], pending: ["К выдаче", "go"], sent: ["Выдан", "ok"], failed: ["Ошибка", "bad"] };
-let rt = { view: "month", club: null, format: "1v1", division: "" };
+let rt = { view: "elo", club: null, format: "1v1", tmAll: false };
 function rtSeg(items, cur, fn) { return `<div class="segc" style="margin:8px 0">${items.map(([k, t]) => `<button class="${cur === k ? "on" : ""}" onclick="${fn}('${k}')">${t}</button>`).join("")}</div>`; }
 function rtSet(k, v) { rt[k] = v; topScreen(); }
 const medal = (p, crown) => p <= 3 ? `<span class="pl">${(crown ? ["👑", "🥈", "🥉"] : ["🥇", "🥈", "🥉"])[p - 1]}</span>` : `<span class="pl">${p}</span>`;
-const LEADS = { month: "Кто больше играет в клубе за месяц", kings: "Больше всех побед в вызовах за месяц", elo: "Скилл игроков по вызовам и кубкам", prizes: "Всё что ты выиграл" };
+const hrs = (h) => String(h).replace(".", ",") + " ч";
+const LEADS = { elo: "Общий скилл по вызовам и кубкам", cups: "Кто сильнее всех в кубках", kings: "Больше всех побед в вызовах за месяц" };
 async function topScreen() {
+  if (rt.view === "month" || rt.view === "prizes") rt.view = "elo";
   rt.club = rt.club || state.player.club_id;
-  const top = rtSeg([["month", "Топ месяца"], ["kings", "Вызовы"], ["elo", "Скилл"], ["prizes", "Призы"]], rt.view, "rtView").replace('class="segc"', 'class="segc s4"');
+  const top = rtSeg([["elo", "7PLAY"], ["cups", "Кубки"], ["kings", "Вызовы"]], rt.view, "rtView");
   tabScr("Рейтинг", LEADS[rt.view], top + skel(5));
-  let body = "";
+  let body = "", tm = "";
   try {
-    if (rt.view === "month") {
-      const d = await api("top_month", { club: rt.club });
-      const m = MONTHS[Number(d.month.slice(5, 7)) - 1];
-      const row = (r) => `<button class="gi${r.me ? " me" : ""}" onclick="openPlayer('${esc(r.nick)}')">${medal(r.place)}<b style="flex:1">${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${String(r.hours).replace(".", ",")} ч</b></button>`;
-      body = rtSeg([["auel", "Ауельбекова"], ["sul", "Сулейменова"]], d.club, "rtClub") +
-      `<div class="card"><div class="row"><b>Призы за ${m}</b>${d.test ? '<span class="st">Тест</span>' : ""}</div>
-       ${przLine(d.prizes.places)}<div class="sub" style="margin-top:8px">⚡ Рывок месяца · <b style="color:#fff">${money(d.prizes.rush)}</b> тому кто больше всех прибавил</div></div>
-       ${d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place} из ${d.players}</b><b>${String(d.mine.hours).replace(".", ",")} ч</b></div><div class="sub">${d.to_top3 != null ? `До топ 3 ещё ${String(d.to_top3).replace(".", ",")} ч` : "Ты в призах · держи темп"}</div></div>` : `<div class="sub foot">Сыграй в этом клубе и попадёшь в таблицу</div>`}
-       ${d.rush ? `<div class="glist" style="margin-bottom:12px"><div class="gi"><span class="pl">⚡</span><b style="flex:1">Рывок · ${esc(d.rush.nick)}</b><b>+${String(Math.round(d.rush.rush * 10) / 10).replace(".", ",")} ч</b></div></div>` : ""}
-       ${d.rows.length ? `<div class="glist">${d.rows.map(row).join("")}</div>` : empty("Пока пусто · будь первым")}
-       <div class="sub foot">Часы в клубе ${CLUBN[d.club]} · итоги 1 числа в 12:00 · призы промокодом</div>`;
-    } else if (rt.view === "kings") {
-      const d = await statsApi({ action: "kings", format: rt.format });
+    const [d, t] = await Promise.all([
+      rt.view === "elo" ? api("leaderboard", { format: rt.format, division: null })
+        : rt.view === "cups" ? statsApi({ action: "cups_rank" }) : statsApi({ action: "kings", format: rt.format }),
+      statsApi({ action: "top_all", club: rt.club }),
+    ]);
+    if (rt.view === "elo") {
+      const row = (r) => `<button class="gi${r.me ? " me" : ""}" onclick="openPlayer('${esc(r.nick)}')">${medal(r.place)}<div class="gt"><b>${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><div class="sub">${DIV[r.division]} · ${CLUBN[r.club_id] || ""}</div></div><b>${r.elo}</b></button>`;
+      body = rtSeg([["1v1", "1v1"], ["2v2", "2v2"]], rt.format, "rtFormat") +
+        (d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.elo}</b></div><div class="sub">Рейтинг 7PLAY ${rt.format}</div></div>` : "") +
+        (d.rows.length ? `<div class="glist">${d.rows.slice(0, 20).map(row).join("")}</div>` : empty("Пока нет сыгранных матчей", `<button class="lnk" onclick="go('fight')">Бросить вызов</button>`)) +
+        `<div class="sub foot">Старт 1000 · победа над равным +16 · над сильным больше</div>`;
+    } else if (rt.view === "cups") {
+      const row = (r) => `<button class="gi${r.me ? " me" : ""}" onclick="openPlayer('${esc(r.nick)}')">${medal(r.place)}<div class="gt"><b>${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><div class="sub">${r.podiums} в призах · ${r.wins} ${plural(r.wins, "победа", "победы", "побед")} в матчах</div></div><b class="o">${r.titles ? "🏆 " + r.titles : ""}</b></button>`;
+      body = (d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.titles ? "🏆 " + d.mine.titles : d.mine.podiums + " в призах"}</b></div></div>` : "") +
+        (d.rows.length ? `<div class="glist">${d.rows.map(row).join("")}</div>` : empty("Кубки ещё не сыграны", `<button class="lnk" onclick="go('cup')">Записаться</button>`)) +
+        `<div class="sub foot">Сначала победы в кубках · потом призовые места · потом матчи</div>`;
+    } else {
       const m = MONTHS[new Date(Date.now() + 5 * 3600e3).getUTCMonth()];
       const row = (r) => `<div class="gi${r.me ? " me" : ""}">${medal(r.place, true)}<b style="flex:1">${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.wins} ${plural(r.wins, "победа", "победы", "побед")}</b></div>`;
       const left = d.mine ? d.prizes.min_wins - d.mine.wins : 0;
@@ -766,29 +773,34 @@ async function topScreen() {
       `<div class="card"><div class="row"><b>👑 Король вызовов · ${m}</b>${d.test ? '<span class="st">Тест</span>' : ""}</div>
        ${przLine(d.prizes.places)}<div class="sub" style="margin-top:8px">${d.format === "2v2" ? "Приз каждому в команде · " : ""}от ${d.prizes.min_wins} побед</div></div>
        ${d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.wins} ${plural(d.mine.wins, "победа", "победы", "побед")}</b></div>${left > 0 ? `<div class="sub">До призов ещё ${left} ${plural(left, "победа", "победы", "побед")}</div>` : ""}</div>` : ""}
-       ${d.rows.length ? `<div class="glist">${d.rows.map(row).join("")}</div>` : empty("Пока никто не выиграл · будь первым")}
-       <button class="btn" onclick="go('fight')">Бросить вызов</button>
+       ${d.rows.length ? `<div class="glist">${d.rows.map(row).join("")}</div>` : empty("Пока никто не выиграл · будь первым", `<button class="lnk" onclick="go('fight')">Бросить вызов</button>`)}
        <div class="sub foot">С одним соперником в зачёт 1 матч в день · итоги 1 числа в 12:00</div>`;
-    } else if (rt.view === "elo") {
-      const d = await api("leaderboard", { format: rt.format, division: rt.division || null });
-      const row = (r) => `<button class="gi${r.me ? " me" : ""}" onclick="openPlayer('${esc(r.nick)}')">${medal(r.place)}<div class="gt"><b>${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><div class="sub">${DIV[r.division]} · ${CLUBN[r.club_id] || ""}</div></div><b>${r.elo}</b></button>`;
-      body = rtSeg([["1v1", "1v1"], ["2v2", "2v2"]], rt.format, "rtFormat") +
-        rtSeg([["", "Все"], ["start", DIV.start], ["mid", DIV.mid], ["pro", DIV.pro]], rt.division, "rtDiv") +
-        (d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.elo}</b></div><div class="sub">Рейтинг 7PLAY ${rt.format}</div></div>` : "") +
-        (d.rows.length ? `<div class="glist">${d.rows.map(row).join("")}</div>` : empty("Пока нет сыгранных матчей", `<button class="lnk" onclick="go('fight')">Бросить вызов</button>`)) +
-        `<div class="sub foot">Старт 1000 · победа над равным +16 · над сильным больше</div>`;
-    } else {
-      const d = await api("my_prizes");
-      body = (d.prizes.length ? `<div class="glist">${d.prizes.map((p) => { const [t, k] = PSTAT[p.status] || [p.status, ""]; return `<div class="gi"><span class="gic" style="background:#3a2408">🏆</span><div class="gt"><b>${money(p.amount)} бонусов</b><div class="sub">${PKIND[p.kind] || p.kind} · ${CLUBN[p.club_id] || ""} · ${new Date(p.created_at).toLocaleDateString("ru-RU")}</div>${p.code ? `<div class="sub">Промокод <b style="color:#fff">${esc(p.code)}</b> · введи в Langame</div>` : ""}</div><span class="st ${k}">${t}</span></div>`; }).join("")}</div>`
-        : empty("Призов пока нет · кубки и вызовы твой шанс")) +
-        `<button class="btn ghost" onclick="go('gift')">Открыть кейсы клуба</button>`;
     }
+    // «Топ месяца» — все гости клуба, ниже отдельным блоком
+    const mo = MONTHS[new Date(Date.now() + 5 * 3600e3).getUTCMonth()];
+    const trow = (r) => `<div class="gi${r.me ? " me" : ""}">${medal(r.place)}<b style="flex:1">${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${hrs(r.hours)}</b></div>`;
+    const list = rt.tmAll ? t.rows : t.rows.slice(0, 5);
+    tm = `<div class="divider"></div>${sec(`Топ месяца · ${mo}`, t.test ? '<span class="st">Тест</span>' : "")}
+      <div class="sub" style="margin:-4px 4px 6px;font-size:13px">Часы в клубе · все гости · обновляется каждые 5 минут</div>
+      ${rtSeg([["auel", "Ауельбекова"], ["sul", "Сулейменова"]], t.club, "rtClub")}
+      <div class="card"><b>Призы месяца</b>${przLine(t.prizes.places)}<div class="sub" style="margin-top:8px">⚡ Рывок · <b style="color:#fff">${money(t.prizes.rush)}</b> тому кто больше всех прибавил</div></div>
+      ${t.mine ? `<div class="card hl"><div class="row"><b>Ты #${t.mine.place} из ${t.players}</b><b>${hrs(t.mine.hours)}</b></div><div class="sub">${t.to_top3 != null ? `До топ 3 ещё ${hrs(t.to_top3)}` : "Ты в призах · держи темп"}</div></div>` : ""}
+      ${t.rows.length ? `<div class="glist">${list.map(trow).join("")}${!rt.tmAll && t.rows.length > 5 ? `<button class="gi" onclick="rt.tmAll=true;topScreen()"><span class="o" style="flex:1;text-align:center">Показать топ 20</span></button>` : ""}</div>` : empty("В этом месяце ещё никто не играл")}
+      <div class="sub foot">Итоги 1 числа в 12:00 · призы промокодом</div>`;
   } catch (e) { return toast(e.message); }
   if (state.tab !== "top") return;
-  tabScr("Рейтинг", LEADS[rt.view], top + body);
+  tabScr("Рейтинг", LEADS[rt.view], top + body + tm);
+}
+// Мои призы — открываются из профиля (плитка «Бонусы»)
+async function myPrizesScreen() {
+  pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Мои призы</h1>` + skel(3));
+  let d; try { d = await api("my_prizes"); } catch (e) { return toast(e.message); }
+  pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Мои призы</h1>
+  ${d.prizes.length ? `<div class="glist">${d.prizes.map((p) => { const [t, k] = PSTAT[p.status] || [p.status, ""]; return `<div class="gi"><span class="gic" style="background:#3a2408">🏆</span><div class="gt"><b>${money(p.amount)} бонусов</b><div class="sub">${PKIND[p.kind] || p.kind} · ${CLUBN[p.club_id] || ""} · ${new Date(p.created_at).toLocaleDateString("ru-RU")}</div>${p.code ? `<div class="sub">Промокод <b style="color:#fff">${esc(p.code)}</b> · введи в Langame</div>` : ""}</div><span class="st ${k}">${t}</span></div>`; }).join("")}</div>`
+    : empty("Призов пока нет · кубки и вызовы твой шанс")}`);
 }
 function rtView(v) { rtSet("view", v); }
-function rtClub(v) { rtSet("club", v); }
+function rtClub(v) { rt.tmAll = false; rtSet("club", v); }
 function rtFormat(v) { rtSet("format", v); }
 function rtDiv(v) { rtSet("division", v); }
 
@@ -1005,7 +1017,7 @@ async function start() {
     const sp = tg.initDataUnsafe?.start_param || new URLSearchParams(location.search).get("startapp") || "";
     if (r.player && sp.startsWith("match_")) { state.tab = "fight"; return openMatch(sp.slice(6)); }
     if (r.player && sp.startsWith("cup_")) { state.tab = "cup"; return openCup(sp.slice(4)); }
-    if (r.player && sp === "prizes") { state.tab = "top"; rt.view = "prizes"; }
+    if (r.player && sp === "prizes") { state.tab = "profile"; render(); return myPrizesScreen(); }
     if (r.player && sp === "top") { state.tab = "top"; }
     if (r.player && sp.startsWith("dispute_")) { return staffScreen(); }
     if (c && !sp0 && state.tab !== "profile") return; // гость уже ушёл в другую вкладку

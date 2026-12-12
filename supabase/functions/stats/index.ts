@@ -40,6 +40,33 @@ Deno.serve(async (req) => {
     const teams = (tm ?? []).map((r) => r.team_id as string);
     const inT = `team_a.in.(${teams.join(",")}),team_b.in.(${teams.join(",")})`;
 
+    // «Топ месяца» по всем гостям клуба (имя — ник из приложения или последние 4 цифры номера)
+    if (body.action === "top_all") {
+      const club = body.club === "sul" ? "sul" : body.club === "auel" ? "auel" : me.club_id;
+      const [{ data: rows }, { data: st }] = await Promise.all([
+        db.rpc("top_month_all", { p_club: club }),
+        db.from("settings").select("key, value").in("key", ["top_month_prizes", "test_mode"]),
+      ]);
+      const all = ((rows ?? []) as { place: number; hours: number; player_id: string | null; nick: string | null; phone4: string }[])
+        .map((r) => ({ place: r.place, hours: Number(r.hours), name: r.nick || (r.phone4 ? `Гость ••${r.phone4}` : "Гость"), app: !!r.player_id, me: r.player_id === me.id }));
+      const mine = all.find((r) => r.me) ?? null;
+      const third = all[2]?.hours ?? 0;
+      return json({
+        ok: true, club, rows: all.slice(0, 20), mine, players: all.length,
+        to_top3: mine && mine.place > 3 ? Math.max(0, Math.round((third - mine.hours + 0.1) * 10) / 10) : null,
+        prizes: st?.find((x) => x.key === "top_month_prizes")?.value ?? { places: [10000, 7000, 5000], rush: 7000 },
+        test: st?.find((x) => x.key === "test_mode")?.value !== false,
+      });
+    }
+
+    // Рейтинг кубков: победы в кубках → призовые места → выигранные матчи
+    if (body.action === "cups_rank") {
+      const { data: rows } = await db.rpc("cup_leaders");
+      const all = ((rows ?? []) as { place: number; player_id: string; nick: string; club_id: string; titles: number; podiums: number; wins: number }[])
+        .map((r) => ({ place: r.place, nick: r.nick, club_id: r.club_id, titles: r.titles, podiums: r.podiums, wins: r.wins, me: r.player_id === me.id }));
+      return json({ ok: true, rows: all.slice(0, 30), mine: all.find((r) => r.me) ?? null });
+    }
+
     // Король вызовов месяца: таблица 1v1 или 2v2
     if (body.action === "kings") {
       const format = body.format === "2v2" ? "2v2" : "1v1";
