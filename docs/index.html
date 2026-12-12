@@ -152,7 +152,7 @@ const CLUBS = { auel: "Ауельбекова 41а", sul: "Сулейменов�
 const BOOKING = { auel: "https://booking.langame.ru/beq9AedN", sul: "https://booking.langame.ru/16Xp6R9L" };
 function openLink(u) { tg?.openLink ? tg.openLink(u) : window.open(u); }
 function bookBtn(cls = "btn ghost sm") { const c = state.player?.club_id || "auel"; return `<button class="${cls}" onclick="openLink(BOOKING['${c}'])">Забронировать ПК · ${CLUBS[c].split(" ")[0]}</button>`; }
-const DIV = { start: "Старт", mid: "Средний", pro: "Про" };
+const DIV = { start: "Бот", mid: "Тиммейт", pro: "Клатчер" };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let state = { player: null, tab: "profile" };
@@ -225,7 +225,7 @@ function onboarding() {
     <input id="premier" inputmode="numeric" placeholder="Например, 9500 (пусто — нет)">
     <label>Уровень FACEIT</label>
     <select id="faceit"><option value="">Нет FACEIT</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option>${n}</option>`).join("")}</select>
-    <div class="hint">Нет Premier и FACEIT — оставь пустым, начнёшь в дивизионе «Старт». Дальше дивизион растёт по победам.</div>
+    <div class="hint">Нет Premier и FACEIT — оставь пустым, начнёшь как «Бот» 🤖. Дальше растёшь по победам: Тиммейт → Клатчер.</div>
   </div>
   <button class="btn" id="save">Создать профиль</button>`;
 
