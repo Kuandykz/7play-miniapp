@@ -87,6 +87,57 @@ input:focus,select:focus{border-color:var(--or)}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:10px 0}
 .chips button{flex:0 0 auto;background:#0B0B0D;border:2px solid #2c2c33;color:#fff;border-radius:999px;padding:8px 14px;font:800 12px Montserrat,sans-serif;text-transform:uppercase}
 .chips button.on{background:linear-gradient(90deg,var(--or),var(--or2));border-color:var(--or2)}
+
+/* --- Профиль (iOS-стиль) --- */
+.ph{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.ava{width:64px;height:64px;border-radius:50%;flex:0 0 64px;object-fit:cover;background:linear-gradient(135deg,var(--or),var(--or2));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px}
+.ph .nick{font-size:26px;line-height:1.1}
+.ph .sub{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:13px}
+.pill.sm{padding:3px 9px;font-size:10px;color:#fff}
+.icon{background:#1c1c20;border:0;color:#fff;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 44px}
+.sec{font:800 13px Montserrat,sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:22px 4px 8px}
+.card.setup{border-color:#3a2a1f}
+.setup .ttl{font-size:16px}.bar{height:6px;background:#0B0B0D;border-radius:9px;margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--or2))}
+.step{display:flex;gap:12px;align-items:flex-start;padding:9px 0;font-size:15px}.step .sub{font-size:13px;margin-top:2px}
+.step .dot{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:2px solid #3a3a42;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.step.ok .dot{background:var(--ok);border-color:var(--ok);color:#0E0E10}.step.ok b{color:var(--mut);text-decoration:line-through}
+.step.cur .dot{border-color:var(--or)}
+.card.hero{padding:18px}.hrow{display:flex;align-items:center;gap:14px;position:relative}
+.ring{width:84px;height:84px;flex:0 0 84px}.rc{position:absolute;left:0;top:0;width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px}.rc small{font-size:11px;margin-left:1px;color:var(--mut)}
+.cap{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.big{font-weight:900;font-size:26px;line-height:1.1;margin:2px 0}
+.nextl{margin-top:14px;font-size:14px;font-weight:600;color:#ddd}.nextl b{color:#fff}
+.ladder{display:flex;gap:6px;overflow-x:auto;margin:12px -18px 0;padding:0 18px 2px;scrollbar-width:none}.ladder::-webkit-scrollbar{display:none}
+.ladder span{flex:0 0 auto;background:#0B0B0D;border:2px solid #26262b;border-radius:14px;padding:7px 10px;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;min-width:66px}
+.ladder span b{font-size:15px;color:#fff}.ladder span i{font-style:normal;font-size:10px;opacity:.7}
+.ladder span.past{border-color:#3a2a1f}.ladder span.on{border-color:var(--or);background:#2a1306;color:#fff}
+.segc{display:flex;background:#0B0B0D;border-radius:12px;padding:3px;gap:2px}
+.segc button{flex:1;background:none;border:0;color:var(--mut);border-radius:9px;padding:8px 4px;font:800 13px Montserrat,sans-serif}
+.segc button.on{background:#2c2c33;color:#fff}
+.segc.sm{flex:0 1 auto}.segc.sm button{padding:7px 10px;font-size:12px}
+.elo{text-align:center;margin:16px 0 4px}.elo b{display:block;font-weight:900;font-size:44px;letter-spacing:-.03em;line-height:1}.elo span{font-size:12px;color:var(--mut);text-transform:uppercase}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.kv div{text-align:center}.kv div+div{border-left:1px solid var(--line)}.kv b{display:block;font-weight:900;font-size:18px}.kv span{font-size:11px;color:var(--mut)}
+.glist{background:var(--card);border:2px solid var(--line);border-radius:20px;overflow:hidden}
+.gi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;background:none;border:0;color:#fff;font:700 15px Montserrat,sans-serif;text-align:left;margin:0;text-transform:none;letter-spacing:0}
+.gi+.gi{border-top:1px solid var(--line)}
+.gi .sub{font-size:13px}.gi .chev{color:#55555e;flex:0 0 18px}
+.gic{width:30px;height:30px;flex:0 0 30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900}
+.gi.sk{background:linear-gradient(90deg,#151518,#1e1e22,#151518);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.wl{width:28px;height:28px;flex:0 0 28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}.wl.w{background:#1f3a2a;color:var(--ok)}.wl.l{background:#3a1f1f;color:var(--err)}
+.lnk{background:none;border:0;color:var(--or2);font:800 14px Montserrat,sans-serif;margin-left:auto}
+.badge{background:var(--or);color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:900}
+.sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;flex:0 0 51px;border-radius:99px;background:#39393f;position:relative;border:0;padding:0;transition:.2s}
+.sw:before{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:.2s}
+.sw:checked{background:var(--ok)}.sw:checked:before{transform:translateX(20px)}
+.glist.form .gi b{flex:0 0 auto;font-weight:700}
+.glist.form input,.glist.form select{background:none;border:0;border-radius:0;padding:4px 0;text-align:right;flex:1;min-width:0;width:auto;font-size:15px;color:#fff}
+.glist.form select{text-align-last:right}
+.glist.form .gi.col{flex-direction:column;align-items:stretch;gap:2px}.glist.form .gi.col input{text-align:left}
+.glist.form .gi.col b{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
+.back{min-height:44px}
 </style>
 </head>
 <body>
@@ -147,6 +198,7 @@ function go(tab) {
     tg?.openLink ? tg.openLink(`${CASES}?club=${club}&src=miniapp`) : window.open(`${CASES}?club=${club}&src=miniapp`);
     return;
   }
+  try { tg?.BackButton?.offClick(backHome); tg?.BackButton?.hide(); } catch (_) {}
   clearInterval(poll); state.tab = tab; render();
 }
 
@@ -199,102 +251,189 @@ function onboarding() {
         steam_url: $("#steam").value.trim(), premier: $("#premier").value.trim().replace(/\s/g, ""),
         faceit_level: $("#faceit").value,
       });
-      state.player = r.player; haptic("success"); render(); toast("Профиль создан! Теперь привяжи номер телефона");
+      state.player = r.player; saveMe(); haptic("success"); render(); toast("Профиль создан! Теперь привяжи номер телефона");
     } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; }
   };
 }
 
 // ---------- Профиль ----------
-function firstSteps(p, one) {
-  const steps = [
-    [p.phone_linked, "Привяжи номер", "Тот же, что в Langame: часы, ранг клуба и засчёт матчей", `<button class="btn ghost sm" id="phone">Поделиться контактом</button>`],
-    [!!p.fastcup_url, "Добавь FASTCUP", "Матчи играем там. Регистрация через Steam — 2 минуты", `<div class="row" style="gap:8px"><button class="btn ghost sm" onclick="tg?.openLink('https://cs2.fastcup.net')">Открыть FASTCUP</button><button class="btn sm" onclick="editScreen()">Вставить ссылку</button></div>`],
-    [one.games > 0, "Сыграй первый матч", "Брось вызов тому, кто сейчас в клубе", `<button class="btn sm" onclick="go('fight')">К вызовам</button>`],
-  ];
-  const done = steps.filter((x) => x[0]).length;
-  if (done === steps.length) return "";
-  const cur = steps.find((x) => !x[0]);
-  return `<div class="card or"><div class="row"><b style="text-transform:uppercase">Первые шаги</b><b>${done} из ${steps.length}</b></div>
-    <div class="sub" style="color:#fff;margin-top:8px">${steps.map((x) => `${x[0] ? "✅" : x === cur ? "👉" : "⬜"} ${x[1]}`).join("<br>")}</div>
-    <div style="margin-top:10px;font-weight:700;font-size:13px">${cur[2]}</div>${cur[3]}</div>`;
+// Схема как в iOS: шапка → «Завершите настройку» → главная карточка (ранг клуба) → игра → матчи → сгруппированный список настроек.
+const SETUP = (p) => [
+  { ok: p.phone_linked, t: "Привяжи номер", d: "Тот же, что в Langame — для часов, кэшбэка и засчёта матчей", b: `<button class="btn sm" id="phone">Поделиться номером</button>` },
+  { ok: !!p.fastcup_url, t: "Добавь FASTCUP", d: "Матчи играем на FASTCUP. Регистрация через Steam — 2 минуты", b: `<div class="two"><button class="btn ghost sm" onclick="openLink('https://cs2.fastcup.net')">Регистрация</button><button class="btn sm" onclick="editScreen()">Вставить ссылку</button></div>` },
+  { ok: ((p.ratings || []).find((x) => x.format === "1v1")?.games || 0) > 0, t: "Сыграй первый матч", d: "Брось вызов тому, кто сейчас в клубе", b: `<button class="btn sm" onclick="go('fight')">К вызовам</button>` },
+];
+const CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+const hh = (x) => String(x ?? 0).replace(".", ",");
+
+function setupCard(p) {
+  const s = SETUP(p), done = s.filter((x) => x.ok).length;
+  if (done === s.length) return "";
+  const cur = s.find((x) => !x.ok);
+  return `<div class="card setup">
+    <div class="row"><b class="ttl">Завершите настройку</b><span class="sub">${done} из ${s.length}</span></div>
+    <div class="bar"><i style="width:${Math.round(done / s.length * 100)}%"></i></div>
+    ${s.map((x) => `<div class="step ${x.ok ? "ok" : x === cur ? "cur" : ""}"><span class="dot">${x.ok ? CHECK : ""}</span><div><b>${x.t}</b>${x === cur ? `<div class="sub">${x.d}</div>` : ""}</div></div>`).join("")}
+    ${cur.b}</div>`;
 }
+
+function ring(pct) {
+  const r = 34, c = 2 * Math.PI * r;
+  return `<svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${r}" stroke="#26262b" stroke-width="10" fill="none"/>
+    <circle cx="42" cy="42" r="${r}" stroke="url(#rg)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct / 100)}" transform="rotate(-90 42 42)"/>
+    <defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#FF5A00"/><stop offset="1" stop-color="#FF8A2A"/></linearGradient></defs></svg>`;
+}
+
+function rankCard(p) {
+  const c = p.club, lad = p.ladder || [];
+  if (!p.phone_linked) return `<div class="card hero"><div class="sub">Кэшбэк до <b class="o">${lad.at(-1)?.cashback || 20}%</b> за часы в клубе. Привяжи номер — и здесь появится твой уровень.</div></div>`;
+  if (!c) return `<div class="card hero"><b>Номер не найден в Langame</b><div class="sub" style="margin-top:6px">Попроси админа проверить номер в твоём аккаунте Langame — он должен совпадать с Telegram. После исправления всё подтянется само за 10 минут.</div>
+    <button class="btn ghost sm" onclick="recheck()">Проверить снова</button></div>`;
+  const pct = c.next ? Math.min(100, Math.round((c.hours_month / c.next.hours) * 100)) : 100;
+  const cur = c.rank?.name;
+  return `<div class="card hero">
+    <div class="hrow">${ring(pct)}<div class="rc">${hh(c.hours_month)}<small>ч</small></div>
+      <div style="flex:1;min-width:0">
+        <div class="cap">Ранг клуба${c.in_club ? ` · <span style="color:var(--ok)">● в клубе</span>` : ""}</div>
+        <div class="big">${esc(cur || "Без уровня")}</div>
+        <div class="sub">${c.rank ? `Кэшбэк <b style="color:#fff">${c.rank.cashback}%</b>` : "Кэшбэк с 6 часов в месяц"}${c.rank_held_from_prev ? " · держится с прошлого месяца" : ""}</div>
+      </div></div>
+    <div class="nextl">${c.next ? `Ещё <b>${hh(c.next.left)} ч</b> до ${esc(c.next.name)} — кэшбэк <b class="o">${c.next.cashback}%</b>` : "Максимальный уровень — кэшбэк максимальный 🔥"}</div>
+    ${lad.length ? `<div class="ladder">${lad.map((r) => `<span class="${r.name === cur ? "on" : c.hours_month >= r.hours ? "past" : ""}"><b>${r.cashback}%</b>${esc(r.name)}<i>${r.hours} ч</i></span>`).join("")}</div>` : ""}
+    <div class="sub" style="margin-top:8px;font-size:12px">${c.rank_club ? CLUBS[c.rank_club].split(" ")[0] + " · " : ""}часы за месяц, уровень держится ещё месяц</div>
+    ${bookBtn("btn sm")}
+  </div>`;
+}
+
+let gfmt = "1v1";
+function gameCard(p) {
+  const r = Object.fromEntries((p.ratings || []).map((x) => [x.format, x]));
+  const x = r[gfmt] || { elo: 1000, games: 0, wins: 0 };
+  const wr = x.games ? Math.round((x.wins / x.games) * 100) + "%" : "—";
+  return `<div class="card" id="game">
+    <div class="segc">${["1v1", "2v2", "5v5"].map((f) => `<button class="${f === gfmt ? "on" : ""}" onclick="gfmt='${f}';$('#game').outerHTML=gameCard(state.player)">${f}</button>`).join("")}</div>
+    <div class="elo"><b>${x.elo}</b><span>Elo ${gfmt}</span></div>
+    <div class="kv"><div><b>${x.games}</b><span>матчей</span></div><div><b>${wr}</b><span>побед</span></div><div><b>${x.best_streak || 0}</b><span>серия</span></div><div><b id="cups">${state.meExtra?.cup_wins ?? "—"}</b><span>кубков</span></div></div>
+    ${x.games ? "" : `<div class="sub" style="margin-top:10px">Сыграй матч ${gfmt} — рейтинг начнёт меняться.</div>`}
+  </div>`;
+}
+
+function matchesBlock() {
+  const m = state.meExtra?.matches;
+  if (!m) return `<div class="glist"><div class="gi sk"></div><div class="gi sk"></div></div>`;
+  if (!m.length) return `<div class="glist"><div class="gi"><span class="sub">Матчей пока нет</span><button class="lnk" onclick="go('fight')">Бросить вызов</button></div></div>`;
+  return `<div class="glist">${m.slice(0, 5).map((x) => `<div class="gi"><span class="wl ${x.win ? "w" : "l"}">${x.win ? "W" : "L"}</span>
+    <div style="flex:1;min-width:0"><b>vs ${esc(x.vs || "—")}</b><div class="sub">${x.kind === "cup" ? "Кубок" : "Вызов"} ${x.format} · ${when(x.at)}</div></div><b>${x.score}</b></div>`).join("")}</div>`;
+}
+
+function avatar(p) {
+  const u = tg?.initDataUnsafe?.user?.photo_url;
+  return u ? `<img class="ava" src="${esc(u)}" alt="">` : `<div class="ava">${esc((p.nick || "?").slice(0, 2).toUpperCase())}</div>`;
+}
+
 function profileScreen() {
   const p = state.player;
-  const r = Object.fromEntries((p.ratings || []).map((x) => [x.format, x]));
-  const one = r["1v1"] || { elo: 1000, games: 0, wins: 0 };
-  const wr = one.games ? Math.round((one.wins / one.games) * 100) + "%" : "—";
-  return `${LOGO}
-  <div class="card">
-    <div class="row"><div class="nick">${esc(p.nick)}</div><span class="pill or">${DIV[p.division]}</span></div>
-    <div class="sub" style="margin-top:6px">${CLUBS[p.club_id]}</div>
+  const team = state.team2;
+  return `<div class="ph">${avatar(p)}<div style="flex:1;min-width:0">
+      <div class="nick">${esc(p.nick)}</div>
+      <div class="sub"><span class="pill or sm">${DIV[p.division]}</span> ${CLUBS[p.club_id]}</div></div>
+    <button class="icon" onclick="editScreen()" aria-label="Настройки"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+  ${setupCard(p)}
+  ${rankCard(p)}
+  <h3 class="sec">Моя игра</h3>
+  ${gameCard(p)}
+  <h3 class="sec">Последние матчи</h3>
+  <div id="mlist">${matchesBlock()}</div>
+  <h3 class="sec">Аккаунт</h3>
+  <div class="glist">
+    <button class="gi" onclick="teamScreen()"><span class="gic" style="background:#FF5A00">2v2</span><b style="flex:1">Команда 2v2</b><span class="sub" id="tval">${team === undefined ? "" : team ? esc(team.name) : "Нет"}</span>${CHEV}</button>
+    <button class="gi" onclick="editScreen()"><span class="gic" style="background:#3a3a42">✎</span><b style="flex:1">Анкета</b><span class="sub">${p.fastcup_url ? "FASTCUP ✓" : "нет FASTCUP"}</span>${CHEV}</button>
+    <label class="gi"><span class="gic" style="background:#2b6cff">🔔</span><b style="flex:1">Новые кубки и вызовы</b><input type="checkbox" class="sw" ${p.notify_nonurgent ? "checked" : ""} onchange="setNotify(this.checked)"></label>
   </div>
-  ${firstSteps(p, one)}
-  <h2>Ранг клуба</h2>
-  ${clubCard(p)}${bookBtn("btn ghost sm")}
-  <h2>Рейтинг 7PLAY</h2>
-  <div class="stats">
-    ${["1v1", "2v2", "5v5"].map((f) => `<div class="stat"><b>${(r[f] || { elo: 1000 }).elo}</b><span>Elo ${f}</span></div>`).join("")}
-  </div>
-  <div class="stats" style="margin-top:8px">
-    <div class="stat"><b>${one.games}</b><span>Матчей 1v1</span></div>
-    <div class="stat"><b>${wr}</b><span>Побед</span></div>
-    <div class="stat"><b>${one.best_streak || 0}</b><span>Серия</span></div>
-  </div>
-  <h2>Команда 2v2</h2><div id="teams"><div class="sub">…</div></div>
-  <button class="btn ghost" id="edit">Изменить анкету</button>
+  <div class="sub" style="font-size:12px;margin:6px 4px 0">Важное (вызов тебе, твой матч, приз) приходит всегда.</div>
   <div id="staffEntry"></div>`;
 }
 
-async function recheck() {
-  try { const r = await api("me"); state.player = r.player; render(); toast(r.player.club ? "Нашли тебя в Langame ✅" : "Пока не нашли — проверь номер у админа"); } catch (e) { toast(e.message); }
+async function loadMeExtra() {
+  try {
+    const [pg, tl] = await Promise.all([api("player_get", { nick: state.player.nick }), api("team_list")]);
+    state.meExtra = pg.player;
+    state.team2 = (tl.teams || []).find((x) => x.format === "2v2" && !x.invited) || null;
+    state.team2inv = (tl.teams || []).filter((x) => x.format === "2v2" && x.invited);
+  } catch (_) { state.meExtra = state.meExtra || { matches: [], cup_wins: 0 }; }
+  if (state.tab !== "profile" || !$("#mlist")) return;
+  $("#mlist").innerHTML = matchesBlock();
+  if ($("#cups")) $("#cups").textContent = state.meExtra.cup_wins ?? 0;
+  if ($("#tval")) $("#tval").innerHTML = state.team2 ? esc(state.team2.name) : state.team2inv?.length ? `<span class="badge">приглашение</span>` : "Нет";
 }
-function clubCard(p) {
-  if (!p.phone_linked) return `<div class="card soon"><div class="sub">Привяжи номер — и здесь появятся твои часы и уровень кэшбэка.</div></div>`;
-  const c = p.club;
-  if (!c) return `<div class="card soon"><div class="sub"><b style="color:#fff">Номер не найден в Langame.</b><br>Попроси админа клуба проверить номер в твоём аккаунте Langame — он должен совпадать с номером Telegram. После исправления привязка пройдёт сама в течение 10 минут.</div>
-    <button class="btn ghost sm" onclick="recheck()">Проверить снова</button></div>`;
-  const h = (x) => String(x).replace(".", ",");
-  const live = c.in_club ? `<span class="pill wh">● В клубе</span>` : "";
-  if (!c.rank && !c.next) return `<div class="card"><div class="row"><b style="font-size:22px">${h(c.hours_month)} ч</b>${live}</div><div class="sub">за этот месяц</div></div>`;
-  const pct = c.next ? Math.min(100, Math.round((c.hours_month / c.next.hours) * 100)) : 100;
-  return `<div class="card">
-    <div class="row"><div><div style="font-weight:900;font-size:24px;text-transform:uppercase">${esc(c.rank?.name || "Без уровня")}</div>
-    <div class="sub">${c.rank ? "кэшбэк " + c.rank.cashback + "%" : "играй, чтобы получить кэшбэк"}${c.rank_held_from_prev ? " · держится с прошлого месяца" : ""}</div></div>${live}</div>
-    <div style="height:10px;background:#0B0B0D;border-radius:99px;margin:14px 0 8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--or),var(--or2))"></div></div>
-    <div class="sub">${h(c.hours_month)} ч в этом месяце${c.rank_club ? " на " + CLUBS[c.rank_club].split(" ")[0] : ""}${c.next ? ` · до ${esc(c.next.name)} осталось <b style="color:#fff">${h(c.next.left)} ч</b> → кэшбэк ${c.next.cashback}%` : " · максимальный уровень"}</div>
-  </div>`;
+
+async function setNotify(on) {
+  try { const r = await api("update_profile", { notify_nonurgent: on }); state.player = r.player; saveMe(); haptic("success"); }
+  catch (e) { haptic("error"); toast(e.message); }
+}
+
+async function recheck() {
+  try { const r = await api("me"); state.player = r.player; saveMe(); render(); toast(r.player.club ? "Нашли тебя в Langame ✅" : "Пока не нашли — проверь номер у админа"); } catch (e) { toast(e.message); }
+}
+
+// Подэкраны с системной кнопкой «Назад» Telegram, как навигация в iOS
+function subScreen(title, body) {
+  $("#app").innerHTML = `<button class="back" onclick="backHome()">‹ Профиль</button><h1 class="lt">${title}</h1>${body}` + nav();
+  window.scrollTo(0, 0);
+  try { tg?.BackButton?.show(); tg?.BackButton?.onClick(backHome); } catch (_) {}
+}
+function backHome() {
+  try { tg?.BackButton?.offClick(backHome); tg?.BackButton?.hide(); } catch (_) {}
+  state.tab = "profile"; render();
+}
+
+function teamScreen() {
+  subScreen("Команда 2v2", `<p class="sub">Для вызовов и кубков 2v2 нужна команда из двух игроков. Elo 2v2 общий у команды.</p><div id="teams"><div class="glist"><div class="gi sk"></div></div></div>`);
+  teamsBlock();
 }
 
 function editScreen() {
   const p = state.player;
-  $("#app").innerHTML = `${LOGO}<h1>Анкета</h1>
-  <div class="card">
-    <label>Ник</label><input id="nick" maxlength="16" value="${esc(p.nick)}">
-    <label>Твой клуб</label>
-    <div class="seg" id="club"><button data-v="auel" class="${p.club_id === "auel" ? "on" : ""}">Ауельбекова</button><button data-v="sul" class="${p.club_id === "sul" ? "on" : ""}">Сулейменова</button></div>
-    <label>Профиль FASTCUP</label><input id="fastcup" placeholder="https://cs2.fastcup.net/id…" value="${esc(p.fastcup_url || "")}">
-    <label>Steam</label><input id="steam" value="${esc(p.steam_url || "")}">
-    <label>Рейтинг CS2 Premier</label><input id="premier" inputmode="numeric" value="${p.premier ?? ""}">
-    <label>Уровень FACEIT</label>
-    <select id="faceit"><option value="">Нет FACEIT</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option ${p.faceit_level === n ? "selected" : ""}>${n}</option>`).join("")}</select>
-    <div class="hint">Дивизион по анкете можно только повысить</div>
+  subScreen("Анкета", `
+  <h3 class="sec">Игрок</h3>
+  <div class="glist form">
+    <div class="gi"><b>Ник</b><input id="nick" maxlength="16" value="${esc(p.nick)}"></div>
+    <div class="gi"><b>Клуб</b><div class="segc sm" id="club"><button data-v="auel" class="${p.club_id === "auel" ? "on" : ""}">Ауельбекова</button><button data-v="sul" class="${p.club_id === "sul" ? "on" : ""}">Сулейменова</button></div></div>
   </div>
-  <button class="btn" id="save">Сохранить</button><button class="btn ghost" id="back">Назад</button>`;
+  <h3 class="sec">Аккаунты</h3>
+  <div class="glist form">
+    <div class="gi col"><b>FASTCUP</b><input id="fastcup" inputmode="url" placeholder="https://cs2.fastcup.net/id…" value="${esc(p.fastcup_url || "")}"></div>
+    <div class="gi col"><b>Steam</b><input id="steam" inputmode="url" placeholder="https://steamcommunity.com/id/…" value="${esc(p.steam_url || "")}"></div>
+  </div>
+  <div class="sub" style="font-size:12px;margin:6px 4px 0">FASTCUP обязателен для вызовов и кубков. <a href="#" onclick="openLink('https://cs2.fastcup.net');return false" class="o">Зарегистрироваться</a></div>
+  <h3 class="sec">Уровень игры</h3>
+  <div class="glist form">
+    <div class="gi"><b>CS2 Premier</b><input id="premier" inputmode="numeric" placeholder="нет" value="${p.premier ?? ""}"></div>
+    <div class="gi"><b>FACEIT</b><select id="faceit"><option value="">нет</option>${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option ${p.faceit_level === n ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+  </div>
+  <div class="sub" style="font-size:12px;margin:6px 4px 0">Дивизион сейчас: <b style="color:#fff">${DIV[p.division]}</b>. По анкете его можно только повысить, дальше растёт по победам.</div>
+  <button class="btn" id="save">Сохранить</button>`);
   let club = p.club_id;
   document.querySelectorAll("#club button").forEach((b) => b.onclick = () => {
     club = b.dataset.v; document.querySelectorAll("#club button").forEach((x) => x.classList.toggle("on", x === b));
   });
-  $("#back").onclick = render;
   $("#save").onclick = async () => {
+    const btn = $("#save"); btn.disabled = true;
     try {
       const r = await api("update_profile", {
         nick: $("#nick").value.trim(), club_id: club, fastcup_url: $("#fastcup").value.trim(),
         steam_url: $("#steam").value.trim(), premier: $("#premier").value.trim().replace(/\s/g, ""), faceit_level: $("#faceit").value,
       });
-      state.player = r.player; haptic("success"); toast("Сохранено"); render();
-    } catch (e) { haptic("error"); toast(e.message); }
+      state.player = r.player; saveMe(); haptic("success"); toast("Сохранено"); backHome();
+    } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; }
   };
 }
+
+// Кэш профиля: экран открывается мгновенно, свежие данные подгружаются следом
+const ME_KEY = () => "7p_me_" + (tg?.initDataUnsafe?.user?.id || 0);
+function saveMe() { try { localStorage.setItem(ME_KEY(), JSON.stringify(state.player)); } catch (_) {} }
+function cachedMe() { try { return JSON.parse(localStorage.getItem(ME_KEY()) || "null"); } catch (_) { return null; } }
 
 
 // ---------- Вызовы ----------
@@ -418,7 +557,6 @@ function dispute() {
   $("#acts").innerHTML = `<div class="card"><label>Почему результат неверный?</label><input id="why" maxlength="500" placeholder="Например: счёт 9:13, а не 13:9">
   <button class="btn sm" onclick="act('match_dispute',{reason:$('#why').value.trim()})">Оспорить</button><button class="btn ghost sm" onclick="openMatch(state.match.id)">Назад</button></div>`;
 }
-function ask(text, cb) { tg?.showConfirm ? tg.showConfirm(text, (ok) => ok && cb()) : (confirm(text) && cb()); }
 
 // ---------- Команда 2v2 (в профиле) ----------
 async function teamsBlock() {
@@ -429,11 +567,11 @@ async function teamsBlock() {
     <div class="sub">${x.members.map((m) => esc(m.nick) + (m.accepted ? "" : " (приглашён)")).join(", ")}</div>
     ${x.invited ? `<div class="two"><button class="btn sm" onclick="teamAct('team_respond',{team_id:'${x.id}',accept:true})">Вступить</button><button class="btn ghost sm" onclick="teamAct('team_respond',{team_id:'${x.id}',accept:false})">Отказаться</button></div>` : ""}
     ${x.captain && !x.full && !x.members.some((m) => !m.accepted) ? `<div class="row" style="margin-top:8px"><input id="inv_${x.id}" placeholder="Ник напарника"><button class="btn sm" style="width:auto;margin:0;padding:13px 16px" onclick="teamAct('team_invite',{team_id:'${x.id}',nick:$('#inv_${x.id}').value.trim()})">Позвать</button></div>` : ""}
-    ${!x.invited ? `<button class="back" onclick="ask('Точно?',()=>teamAct('team_leave',{team_id:'${x.id}'}))">${x.captain ? "Удалить команду" : "Выйти из команды"}</button>` : ""}</div>`).join("")
+    ${!x.invited ? `<button class="back" style="color:var(--err)" onclick="ask('Точно?',()=>teamAct('team_leave',{team_id:'${x.id}'}))">${x.captain ? "Удалить команду" : "Выйти из команды"}</button>` : ""}</div>`).join("")
     : `<div class="card"><div class="sub">Для вызовов 2v2 нужна команда из двух игроков.</div><div class="row" style="margin-top:8px"><input id="tname" placeholder="Название команды"><button class="btn sm" style="width:auto;margin:0;padding:13px 16px" onclick="teamAct('team_create',{name:$('#tname').value.trim()})">Создать</button></div></div>`;
 }
 async function teamAct(action, data) {
-  try { await api(action, data); haptic("success"); teamsBlock(); } catch (e) { haptic("error"); toast(e.message); }
+  try { await api(action, data); haptic("success"); state.meExtra = null; teamsBlock(); } catch (e) { haptic("error"); toast(e.message); }
 }
 
 // ---------- Кубки ----------
@@ -639,7 +777,7 @@ function renderStaff() {
   ${ds.length ? `<p class="sub">Посмотри матч на FASTCUP и чат, затем реши. Elo и сетка кубка обновятся сами.</p><div class="lst">${ds.map(dcard).join("")}</div>` : `<div class="sub">Открытых споров нет ✅</div>`}
   ${d.staff.role === "manager" ? `<h2>Блокировка игрока</h2><div class="card"><input id="bnick" placeholder="Ник игрока"><div class="row" style="gap:8px"><button class="btn sm" onclick="banP(true)">Заблокировать</button><button class="btn ghost sm" onclick="banP(false)">Разблокировать</button></div><div class="hint">Заблокированный не может открыть приложение.</div></div>` : ""}` + nav();
 }
-function ask(text) { return new Promise((r) => tg?.showConfirm ? tg.showConfirm(text, r) : r(window.confirm(text))); }
+function ask(text, cb) { return new Promise((r) => { const done = (ok) => { if (ok && cb) cb(); r(!!ok); }; tg?.showConfirm ? tg.showConfirm(text, done) : done(window.confirm(text)); }); }
 async function banP(ban) {
   const nick = $("#bnick").value.trim(); if (!nick) return;
   if (!(await ask((ban ? "Заблокировать " : "Разблокировать ") + nick + "?"))) return;
@@ -736,12 +874,12 @@ function render() {
   $("#app").innerHTML = html + nav();
   $("#edit")?.addEventListener("click", editScreen);
   if ($("#staffEntry")) staffEntry();
-  if (state.tab === "profile") teamsBlock();
+  if (state.tab === "profile") { try { tg?.BackButton?.hide(); } catch (_) {} const on = $(".ladder .on"); if (on) on.parentNode.scrollLeft = on.offsetLeft - 40; if (!state.meExtra) loadMeExtra(); }
   $("#phone")?.addEventListener("click", () => {
     if (!tg?.requestContact) return toast("Обновите Telegram, чтобы поделиться контактом");
     tg.requestContact(async (ok, res) => {
       if (!ok) return toast("Без номера не получится засчитывать матчи");
-      try { const r = await api("link_phone", { contact: res?.response || "" }); state.player = r.player; haptic("success"); toast("Номер привязан"); render(); }
+      try { const r = await api("link_phone", { contact: res?.response || "" }); state.player = r.player; saveMe(); haptic("success"); toast("Номер привязан"); render(); }
       catch (e) { haptic("error"); toast(e.message); }
     });
   });
@@ -754,14 +892,18 @@ async function start() {
   }
   tg.ready(); tg.expand();
   try { tg.setHeaderColor("#0E0E10"); tg.setBackgroundColor("#0E0E10"); } catch (_) {}
+  const sp0 = tg.initDataUnsafe?.start_param || "";
+  const c = cachedMe(); if (c && !sp0) { state.player = c; render(); }
   try {
-    const r = await api("me"); state.player = r.player;
+    const r = await api("me"); state.player = r.player; if (r.player) saveMe(); else try { localStorage.removeItem(ME_KEY()); } catch (_) {}
     const sp = tg.initDataUnsafe?.start_param || new URLSearchParams(location.search).get("startapp") || "";
     if (r.player && sp.startsWith("match_")) { state.tab = "fight"; return openMatch(sp.slice(6)); }
     if (r.player && sp.startsWith("cup_")) { state.tab = "cup"; return openCup(sp.slice(4)); }
     if (r.player && sp === "prizes") { state.tab = "top"; rt.view = "prizes"; }
     if (r.player && sp === "top") { state.tab = "top"; }
     if (r.player && sp.startsWith("dispute_")) { return staffScreen(); }
+    if (c && !sp0 && state.tab !== "profile") return; // гость уже ушёл в другую вкладку
+    if (c && !sp0 && !$(".ph")) return; // открыт подэкран профиля
     render();
   }
   catch (e) { $("#app").innerHTML = `${LOGO}<div class="center"><h1>Ошибка</h1><p class="sub">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Обновить</button></div>`; }
