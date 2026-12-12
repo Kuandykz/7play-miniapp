@@ -403,9 +403,8 @@ function editScreen() {
   <h3 class="sec">Игрок</h3>
   <div class="glist form">
     <div class="gi"><b>Ник</b><input id="nick" maxlength="16" value="${esc(p.nick)}"></div>
-    <div class="gi"><b>Мой клуб</b><div class="segc sm" id="club"><button data-v="auel" class="${p.club_id === "auel" ? "on" : ""}">Ауельбекова</button><button data-v="sul" class="${p.club_id === "sul" ? "on" : ""}">Сулейменова</button></div></div>
+    <div class="gi"><b>Клуб</b><div class="segc sm" id="club"><button data-v="auel" class="${p.club_id === "auel" ? "on" : ""}">Ауельбекова</button><button data-v="sul" class="${p.club_id === "sul" ? "on" : ""}">Сулейменова</button></div></div>
   </div>
-  <div class="sub" style="font-size:13px;margin:6px 4px 0">Для брони и призов · играть можно в обоих</div>
   <h3 class="sec">Аккаунты</h3>
   <div class="glist form">
     <div class="gi col"><b>FASTCUP</b><input id="fastcup" inputmode="url" placeholder="https://cs2.fastcup.net/id…" value="${esc(p.fastcup_url || "")}"></div>
