@@ -1,0 +1,3 @@
+-- 023: бета-тест 12–21.12 — бонус 1 000 каждому за первый подтверждённый вызов в каждом формате (prizes kind beta),
+-- открытый кубок 1v1 (cups.division = 'all') с призом 10 000 победителю (beta_cup). Начисляет админ из панели персонала (stats: staff_payouts / staff_payout).
+-- Применено через MCP 12.12; полный текст — в истории миграций Supabase. Выключить: update settings set value = jsonb_set(value,'{on}','false') where key='beta'.

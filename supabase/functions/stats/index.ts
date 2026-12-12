@@ -69,6 +69,47 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    // Бета-тест 12–21.12: запись в открытый кубок 1v1 (любой дивизион)
+    if (body.action === "beta_cup_join") {
+      const { data: c } = await db.from("cups").select("*").eq("id", String(body.cup_id)).maybeSingle();
+      if (!c || c.division !== "all" || c.status !== "registering") return json({ error: "closed", message: "Запись в этот кубок закрыта" }, 400);
+      const { data: p } = await db.from("players").select("nick, fastcup_url, langame, cup_ban_until").eq("id", me.id).single();
+      if (!p?.fastcup_url) return json({ error: "no_fastcup", message: "Добавь ссылку на профиль FASTCUP в анкете — матчи играем там" }, 400);
+      if (!p.langame || !Object.keys(p.langame).length) return json({ error: "no_langame", message: "Привяжи номер телефона в профиле — без него не проверить явку в клуб" }, 400);
+      const today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
+      if (p.cup_ban_until && p.cup_ban_until >= today) return json({ error: "banned", message: "3 неявки за месяц — кубки закрыты до конца месяца" }, 400);
+      const { data: solo } = await db.from("teams").select("id").eq("captain_id", me.id).eq("format", "1v1").eq("solo", true).single();
+      const { data: busy } = await db.from("cup_entries").select("cup_id, cups!inner(status)").eq("team_id", solo!.id).in("cups.status", ["registering", "running"]);
+      if ((busy ?? []).length) return json({ error: "busy", message: "Ты уже участвуешь в кубке 1v1" }, 400);
+      const { error } = await db.from("cup_entries").insert({ cup_id: c.id, team_id: solo!.id });
+      if (error) return json({ error: "join", message: "Не удалось записаться, попробуй ещё раз" }, 400);
+      const { data: res } = await db.rpc("cup_try_start", { p_cup: c.id });
+      if (res === "started") {
+        const { data: es } = await db.from("cup_entries").select("teams(captain_id)").eq("cup_id", c.id);
+        const ids = (es ?? []).map((e: any) => e.teams?.captain_id).filter(Boolean);
+        const { data: ps } = await db.from("players").select("tg_id").in("id", ids);
+        await db.from("outbox").insert((ps ?? []).map((x) => ({ tg_id: x.tg_id, urgent: true,
+          text: "🏆 Бета-кубок 1v1 набран! Сетка готова — смотри соперника и договаривайся о слоте", button: { text: "Открыть", startapp: `cup_${c.id}` } })));
+      }
+      return json({ ok: true, started: res === "started" });
+    }
+
+    // Бета-тест: начисления бонусов — список для персонала и отметка «Начислено»
+    if (body.action === "staff_payouts" || body.action === "staff_payout") {
+      const { data: s } = await db.from("staff").select("role, club_id").eq("player_id", me.id).maybeSingle();
+      if (!s) return json({ error: "forbidden" }, 403);
+      if (body.action === "staff_payout") {
+        const { data: pz } = await db.from("prizes").select("id, club_id, status, kind").eq("id", Number(body.prize_id)).maybeSingle();
+        if (!pz || !["beta", "beta_cup"].includes(pz.kind)) return json({ error: "no_prize" }, 404);
+        if (s.role === "admin" && pz.club_id !== s.club_id) return json({ error: "forbidden" }, 403);
+        if (pz.status === "pending") await db.from("prizes").update({ status: "sent", sent_by: me.id, sent_at: new Date().toISOString() }).eq("id", pz.id);
+      }
+      let q = db.from("prizes").select("id, kind, amount, club_id, created_at, players(nick, phone)").in("kind", ["beta", "beta_cup"]).eq("status", "pending").order("id");
+      if (s.role === "admin") q = q.eq("club_id", s.club_id);
+      const { data } = await q;
+      return json({ ok: true, payouts: (data ?? []).map((x: any) => ({ id: x.id, kind: x.kind, amount: x.amount, club_id: x.club_id, nick: x.players?.nick, phone: x.players?.phone })) });
+    }
+
     // «Топ месяца» по всем гостям клуба (имя — ник из приложения или последние 4 цифры номера)
     if (body.action === "top_all") {
       const club = body.club === "sul" ? "sul" : body.club === "auel" ? "auel" : me.club_id;
@@ -124,7 +165,7 @@ Deno.serve(async (req) => {
       teams.length ? db.from("matches").select("kind, winner").eq("status", "confirmed").eq("presence_ok", true).or(inT) : Promise.resolve({ data: [] }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams) : Promise.resolve({ count: 0 }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams).eq("place", 1) : Promise.resolve({ count: 0 }),
-      db.from("prizes").select("amount, status").eq("player_id", me.id).in("kind", ["cup", "challenge_month"]).in("status", ["pending", "sent"]),
+      db.from("prizes").select("amount, status").eq("player_id", me.id).in("kind", ["cup", "challenge_month", "beta", "beta_cup"]).in("status", ["pending", "sent"]),
       db.rpc("leaderboard", { p_format: "1v1", p_division: null, p_limit: 1000 }),
     ]);
 

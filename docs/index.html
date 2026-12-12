@@ -201,7 +201,9 @@ function openLink(u) { tg?.openLink ? tg.openLink(u) : window.open(u); }
 function bookBtn(cls = "btn ghost sm", src = "") { const c = state.player?.club_id || "auel"; return `<button class="${cls}" onclick="book('${c}','${src || state.tab}')">Забронировать ПК · ${CLUBS[c].split(" ")[0]}</button>`; }
 // Бронь: учёт нажатия (не ждём ответа) и переход в Langame
 function book(c, src) { try { statsApi({ action: "book_click", club: c, src }).catch(() => {}); } catch (_) {} openLink(BOOKING[c]); }
-const DIV = { start: "Бот", mid: "Тиммейт", pro: "Клатчер" };
+const DIV = { start: "Бот", mid: "Тиммейт", pro: "Клатчер", all: "Открытый" };
+const BETA_TILL = "2026-12-21"; const isBeta = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10) <= BETA_TILL;
+const betaRow = (t, s) => isBeta() ? `<div class="gi glone" style="border-color:#3a2408"><span class="gic" style="background:#FF5A00">🎁</span><div class="gt"><b>${t}</b><div class="sub">${s}</div></div></div>` : "";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let state = { player: null, tab: "profile" };
@@ -545,6 +547,7 @@ async function fightScreen() {
   const done = d.mine.filter((m) => !active.includes(m)).slice(0, 5);
   tabScr("Вызовы", "Матч засчитывается если оба в клубе", `
   <button class="btn" onclick="newChallenge()">Бросить вызов</button>
+  ${betaRow("Бета-тест · 1 000 бонусов", "За первый вызов 1v1 2v2 5v5 · каждому")}
   <button class="gi king" onclick="rt.view='kings';go('top')"><span class="gic" style="background:#3a2408">⭐</span><div class="gt"><b>MVP месяца</b><div class="sub">Больше всех побед · 3 000 бонусов</div></div>${CHEV}</button>
   ${active.length ? sec("Мои матчи") + `<div class="glist">${active.map(mrow).join("")}</div>` : ""}
   ${sec(`В клубе сейчас${onl.length ? " · " + onl.length : ""}`)}
@@ -694,17 +697,18 @@ async function cupScreen() {
 }
 function renderCups() {
   const d = state.cups;
-  const f = (c) => c.format === cupF && c.division === d.my_division; // записаться можно только в кубок своего дивизиона
+  const f = (c) => c.format === cupF && (c.division === d.my_division || c.division === "all"); // свой дивизион + открытый бета-кубок
   const row = (c) => { const [t, k] = CSTAT[c.status]; const mine = c.division === d.my_division;
     return `<button class="gi" onclick="openCup('${c.id}')"><span class="gic" style="background:${c.status === "finished" ? "#2c2c33" : "#FF5A00"}">🏆</span>
-    <div class="gt"><b>Кубок ${c.format} · ${DIV[c.division]}</b>
+    <div class="gt"><b>${c.division === "all" ? `Бета-кубок ${c.format} · все дивизионы` : `Кубок ${c.format} · ${DIV[c.division]}`}</b>
     <div class="sub">${c.status === "registering" ? `${c.players} из ${c.size}${c.joined ? " · ты в сетке" : ""}` : c.status === "running" ? ["", "1/4 финала", "Полуфиналы", "Финал"][c.round] || "Идёт" : "Победитель " + esc(c.winner || "—")}</div></div>
     ${c.status !== "finished" ? `<b class="o">${money(c.prizes[0])}</b>` : `<span class="st ${k}">${t}</span>`}${CHEV}</button>`; };
-  const reg = d.cups.filter((c) => c.status === "registering" && f(c)).sort((a, b) => (b.division === d.my_division) - (a.division === d.my_division));
+  const reg = d.cups.filter((c) => c.status === "registering" && f(c)).sort((a, b) => (b.division === "all") - (a.division === "all"));
   const run = d.cups.filter((c) => c.status === "running" && f(c)), fin = d.cups.filter((c) => c.status === "finished" && f(c)).slice(0, 5);
   tabScr("Кубки", "Сетка на 8 · старт когда набрались · призы бонусами", `
   <div class="segc" style="margin:4px 0 6px">${[["1v1", "1v1"], ["2v2", "2v2"], ["5v5", "5v5"]].map(([k, t]) => `<button class="${cupF === k ? "on" : ""}" onclick="cupF='${k}';renderCups()">${t}</button>`).join("")}</div>
-  <div class="sub foot" style="margin:0 4px 4px">Кубки дивизиона <b style="color:#fff">${DIV[d.my_division]}</b>${cupF !== "1v1" ? ` · нужна своя команда ${cupF}` : ""}</div>
+  ${cupF === "1v1" ? betaRow("Бета-кубок 1v1 · приз 10 000", "Все дивизионы · 8 игроков") : ""}
+  <div class="sub foot" style="margin:${isBeta() && cupF === "1v1" ? "12px" : "0"} 4px 4px">Кубки дивизиона <b style="color:#fff">${DIV[d.my_division]}</b>${cupF !== "1v1" ? ` · нужна своя команда ${cupF}` : ""}</div>
   ${run.length ? sec("Идут сейчас") + `<div class="glist">${run.map(row).join("")}</div>` : ""}
   ${sec("Запись открыта") + (reg.length ? `<div class="glist">${reg.map(row).join("")}</div>` : empty("Новые кубки скоро откроются"))}
   ${fin.length ? sec("Завершённые") + `<div class="glist">${fin.map(row).join("")}</div>` : ""}`);
@@ -727,18 +731,23 @@ function renderCup(d) {
   pushScr("Кубки", () => go("cup"), `
   <div class="card mhead"><div class="row"><span class="cap">Кубок ${c.format}</span><span class="st ${CSTAT[c.status][1]}">${CSTAT[c.status][0]}</span></div>
     <div class="vsbig">${DIV[c.division]}</div>
-    ${przLine(c.prizes, c.format)}
-    <div class="sub">${c.format !== "1v1" ? "Приз каждому игроку команды" : "Призы бонусами после финала"}</div>
+    ${przLine(c.division === "all" ? c.prizes.slice(0, 1) : c.prizes, c.format)}
+    <div class="sub">${c.division === "all" ? "Бета-тест · приз победителю · для всех дивизионов" : c.format !== "1v1" ? "Приз каждому игроку команды" : "Призы бонусами после финала"}</div>
     ${c.note ? `<div class="hint err">${esc(c.note)}</div>` : ""}</div>
   ${c.status === "registering" ? `<div class="bar"><i style="width:${Math.round(d.entries.length / c.size * 100)}%"></i></div>
     <div class="sub foot">Записалось ${d.entries.length} из ${c.size} · старт автоматически${c.format !== "1v1" ? " · нужна полная команда" : ""}</div>
-    ${mine ? `<button class="btn ghost" onclick="cupAct('cup_leave','${c.id}')">Выйти из кубка</button>` : `<button class="btn" onclick="cupAct('cup_join','${c.id}')">Записаться</button>`}` : ""}
+    ${mine ? `<button class="btn ghost" onclick="cupAct('cup_leave','${c.id}')">Выйти из кубка</button>` : `<button class="btn" onclick="cupAct('cup_join','${c.id}','${c.division}')">Записаться</button>`}` : ""}
   ${cols ? sec("Сетка") + `<div class="bracket">${cols}</div>` : ""}
   ${sec(`Участники · ${d.entries.length}`)}
   ${d.entries.length ? `<div class="glist">${d.entries.map((e) => `<div class="gi">${ava(e.name, e.mine ? "me" : "")}<div class="gt"><b>${e.place ? ["", "🥇", "🥈", "🥉", ""][e.place] + " " : ""}${esc(e.name)}</b>${c.format !== "1v1" ? `<div class="sub">${(e.members || []).map(esc).join(" · ")}</div>` : ""}</div>${e.mine ? '<span class="st go">Ты</span>' : ""}</div>`).join("")}</div>` : empty("Пока никого · будь первым")}`);
 }
-async function cupAct(action, id) {
-  try { const d = await api(action, { cup_id: id }); haptic("success"); toast(action === "cup_join" ? "Ты в кубке!" : "Ты вышел из кубка"); renderCup(d); }
+async function cupAct(action, id, div = "") {
+  try {
+    if (action === "cup_join" && div === "all") { // открытый бета-кубок — запись через stats
+      const r = await fetch(API.replace("/api", "/stats"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "", action: "beta_cup_join", cup_id: id }) });
+      const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(j.message || "Не удалось записаться");
+    }
+    const d = action === "cup_join" && div === "all" ? await api("cup_get", { cup_id: id }) : await api(action, { cup_id: id }); haptic("success"); toast(action === "cup_join" ? "Ты в кубке!" : "Ты вышел из кубка"); renderCup(d); }
   catch (e) { haptic("error"); toast(e.message); }
 }
 function slotsForm(m) {
@@ -762,8 +771,8 @@ function pickForm(m) {
 // ---------- Рейтинг: Кубки, Вызовы (MVP / Лучший дуэт), Топ месяца ----------
 const CLUBN = { auel: "Ауельбекова", sul: "Сулейменова" };
 const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
-const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели", challenge_month: "MVP вызовов" };
-const PSTAT = { test: ["Тест", ""], pending: ["К выдаче", "go"], sent: ["Выдан", "ok"], failed: ["Ошибка", "bad"] };
+const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели", challenge_month: "MVP вызовов", beta: "Бета-тест вызовов", beta_cup: "Бета-кубок" };
+const PSTAT = { test: ["Тест", ""], pending: ["К выдаче", "go"], sent: ["Начислено", "ok"], failed: ["Ошибка", "bad"] };
 let rt = { view: "cups", club: null, format: "1v1", tmAll: false };
 function rtSeg(items, cur, fn) { return `<div class="segc" style="margin:8px 0">${items.map(([k, t]) => `<button class="${cur === k ? "on" : ""}" onclick="${fn}('${k}')">${t}</button>`).join("")}</div>`; }
 function rtSet(k, v) { rt[k] = v; topScreen(); }
@@ -859,7 +868,7 @@ let staffD = null;
 async function staffScreen() {
   state.tab = "profile"; clearInterval(poll);
   pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Панель персонала</h1>` + skel(2));
-  try { staffD = await api("staff_disputes"); } catch (e) { return toast(e.message); }
+  try { const [a, b] = await Promise.all([api("staff_disputes"), statsApi({ action: "staff_payouts" }).catch(() => ({ payouts: [] }))]); staffD = { ...a, payouts: b.payouts || [] }; } catch (e) { return toast(e.message); }
   renderStaff();
 }
 function renderStaff() {
@@ -874,6 +883,10 @@ function renderStaff() {
     <button class="btn ghost sm" onclick="resolveD(${x.id},'replay')">Переиграть</button></div>`; };
   pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Панель персонала</h1>
   <div class="sub lead">${d.staff.role === "manager" ? "Управляющая · оба клуба" : "Админ · " + CLUBS[d.staff.club_id]}</div>
+  ${sec(`Начислить бонусы${(d.payouts || []).length ? " · " + d.payouts.length : ""}`)}
+  ${(d.payouts || []).length ? `<div class="sub foot" style="margin:0 4px 8px">Бета-тест · начисли бонусы гостю в Langame и нажми «Готово»</div><div class="glist">${d.payouts.map((x) => `<div class="gi">${ava(x.nick || "?")}
+    <div class="gt"><b>${esc(x.nick || "—")} · ${money(x.amount)}</b><div class="sub">${x.phone ? "+" + esc(String(x.phone).replace(/\D/g, "")) : "без номера"} · ${x.kind === "beta_cup" ? "бета-кубок" : "вызов"} · ${CLUBS[x.club_id]?.split(" ")[0] || ""}</div></div>
+    <button class="pbtn" onclick="payoutDone(${x.id})">Готово</button></div>`).join("")}</div>` : empty("Начислять нечего ✅")}
   ${sec(`Споры${ds.length ? " · " + ds.length : ""}`)}
   ${ds.length ? `<div class="sub foot" style="margin:0 4px 8px">Посмотри матч на FASTCUP и чат · рейтинг и сетка обновятся сами</div>${ds.map(dcard).join("")}` : empty("Открытых споров нет ✅")}
   ${d.staff.role === "manager" ? `${sec("Блокировка игрока")}<div class="glist form"><div class="gi"><input id="bnick" class="inl" placeholder="Ник игрока" style="text-align:left"></div></div>
@@ -881,6 +894,11 @@ function renderStaff() {
     <div class="sub foot">Заблокированный не может открыть приложение</div>` : ""}`);
 }
 function ask(text, cb) { return new Promise((r) => { const done = (ok) => { if (ok && cb) cb(); r(!!ok); }; tg?.showConfirm ? tg.showConfirm(text, done) : done(window.confirm(text)); }); }
+async function payoutDone(id) {
+  if (!(await ask("Бонусы начислены в Langame?"))) return;
+  try { const b = await statsApi({ action: "staff_payout", prize_id: id }); staffD.payouts = b.payouts || []; haptic("success"); toast("Отмечено"); renderStaff(); }
+  catch (e) { haptic("error"); toast(e.message); }
+}
 async function banP(ban) {
   const nick = $("#bnick").value.trim(); if (!nick) return;
   if (!(await ask((ban ? "Заблокировать " : "Разблокировать ") + nick + "?"))) return;
