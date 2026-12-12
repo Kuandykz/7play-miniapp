@@ -303,7 +303,7 @@ function rankCard(p) {
       </div></div>
     <div class="nextl">${c.next ? `Ещё <b>${hh(c.next.left)} ч</b> до ${esc(c.next.name)} — кэшбэк <b class="o">${c.next.cashback}%</b>` : "Максимальный уровень — кэшбэк максимальный 🔥"}</div>
     ${lad.length ? `<div class="ladder">${lad.map((r) => `<span class="${r.name === cur ? "on" : c.hours_month >= r.hours ? "past" : ""}"><b>${r.cashback}%</b>${esc(r.name)}<i>${r.hours} ч</i></span>`).join("")}</div>` : ""}
-    <div class="sub" style="margin-top:8px;font-size:12px">${c.rank_club ? CLUBS[c.rank_club].split(" ")[0] + " · " : ""}часы за месяц, уровень держится ещё месяц</div>
+    <div class="sub" style="margin-top:8px;font-size:12px">${c.hours_month > 0 && c.rank_club && c.rank_club !== p.club_id ? `Считаем по ${c.rank_club === "sul" ? "Сулейменова" : "Ауельбекова"} — там у тебя больше часов. ` : ""}Кэшбэк в каждом клубе свой, уровень держится ещё месяц.</div>
     ${bookBtn("btn sm")}
   </div>`;
 }
