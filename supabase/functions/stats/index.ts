@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
 
     // Рейтинг кубков: победы в кубках → призовые места → выигранные матчи
     if (body.action === "cups_rank") {
-      const { data: rows } = await db.rpc("cup_leaders");
+      const { data: rows } = await db.rpc("cup_leaders", { p_format: body.format === "2v2" ? "2v2" : "1v1" });
       const all = ((rows ?? []) as { place: number; player_id: string; nick: string; club_id: string; titles: number; podiums: number; wins: number }[])
         .map((r) => ({ place: r.place, nick: r.nick, club_id: r.club_id, titles: r.titles, podiums: r.podiums, wins: r.wins, me: r.player_id === me.id }));
       return json({ ok: true, rows: all.slice(0, 30), mine: all.find((r) => r.me) ?? null });

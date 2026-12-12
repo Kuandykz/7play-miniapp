@@ -169,6 +169,7 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .inl{flex:1;min-width:0;background:none;border:0;padding:4px 0;font-size:15px}
 #app .gi input[type=datetime-local]{text-align:right}
 .divider{height:1px;background:var(--line);margin:24px 0 4px}
+.tiles.t1{grid-template-columns:1fr}.tiles.t1 .tile{padding:14px 8px;gap:4px}.tiles.t1 .tile b{font-size:28px}
 </style>
 </head>
 <body>
@@ -355,8 +356,7 @@ function gameCard(p) {
   const blk = (title, o, extra = "") => `<div class="gi srow"><span style="flex:1;display:flex;align-items:center;gap:8px"><b>${title}</b>${extra}</span>
     <span class="sv"><b>${v(o?.games ?? 0)}</b><i>игр</i></span><span class="sv"><b class="${o?.wins ? "o" : ""}">${v(o?.wins ?? 0)}</b><i>побед</i></span></div>`;
   return `<div class="card" id="game">
-    <div class="tiles t2">
-      <button class="tile" onclick="rt.view='elo';go('top')"><span>Рейтинг 7PLAY</span><b>${e1}</b><i>${t?.place ? "#" + t.place + " из " + t.players + " ›" : "сыграй матч ›"}</i></button>
+    <div class="tiles t1">
       <button class="tile" onclick="myPrizesScreen()"><span>Бонусы</span><b class="o">${x ? money(x.bonuses) : "—"}</b><i>выиграно за победы ›</i></button>
     </div>
     <div class="glist" style="margin-top:12px">${blk("Вызовы", s?.challenge)}${blk("Кубки", s?.cup, s?.cup?.won ? `<span class="badge">🏆 ${s.cup.won}</span>` : "")}</div>
@@ -529,7 +529,7 @@ async function fightScreen() {
   ${active.length ? sec("Мои матчи") + `<div class="glist">${active.map(mrow).join("")}</div>` : ""}
   ${sec(`В клубе сейчас${onl.length ? " · " + onl.length : ""}`)}
   ${onl.length ? `<div class="glist">${onl.slice(0, 15).map((x) => `<div class="gi">${ava(x.nick)}
-    <div class="gt" onclick="openPlayer('${esc(x.nick)}')"><b>${esc(x.nick)}</b><div class="sub">${DIV[x.division]} · ${CLUBS[x.club_id].split(" ")[0]} · ${x.elo}</div></div>
+    <div class="gt" onclick="openPlayer('${esc(x.nick)}')"><b>${esc(x.nick)}</b><div class="sub">${DIV[x.division]} · ${CLUBS[x.club_id].split(" ")[0]}</div></div>
     ${x.can_play ? `<button class="pbtn" onclick="newChallenge('${esc(x.nick)}')">Вызвать</button>` : '<span class="sub">нет FASTCUP</span>'}</div>`).join("")}</div>`
     : empty("Сейчас в клубах никого · брось открытый вызов")}
   ${sec("Открытые вызовы")}
@@ -736,40 +736,38 @@ const CLUBN = { auel: "Ауельбекова", sul: "Сулейменова" };
 const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
 const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели", challenge_month: "Король вызовов" };
 const PSTAT = { test: ["Тест", ""], pending: ["К выдаче", "go"], sent: ["Выдан", "ok"], failed: ["Ошибка", "bad"] };
-let rt = { view: "elo", club: null, format: "1v1", tmAll: false };
+let rt = { view: "cups", club: null, format: "1v1", tmAll: false };
 function rtSeg(items, cur, fn) { return `<div class="segc" style="margin:8px 0">${items.map(([k, t]) => `<button class="${cur === k ? "on" : ""}" onclick="${fn}('${k}')">${t}</button>`).join("")}</div>`; }
 function rtSet(k, v) { rt[k] = v; topScreen(); }
 const medal = (p, crown) => p <= 3 ? `<span class="pl">${(crown ? ["👑", "🥈", "🥉"] : ["🥇", "🥈", "🥉"])[p - 1]}</span>` : `<span class="pl">${p}</span>`;
 const hrs = (h) => String(h).replace(".", ",") + " ч";
-const LEADS = { elo: "Общий скилл по вызовам и кубкам", cups: "Кто сильнее всех в кубках", kings: "Больше всех побед в вызовах за месяц", month: "Кто больше всех играет в клубе · все гости" };
+const LEADS = { cups: "Кто сильнее всех в кубках", kings: "Больше всех побед в вызовах за месяц", month: "Кто больше всех играет в клубе · все гости" };
 async function topScreen() {
-  if (rt.view === "prizes") rt.view = "elo";
+  if (!["cups", "kings", "month"].includes(rt.view)) rt.view = "cups";
   rt.club = rt.club || state.player.club_id;
-  const top = rtSeg([["elo", "7PLAY"], ["cups", "Кубки"], ["kings", "Вызовы"], ["month", "Топ месяца"]], rt.view, "rtView").replace('class="segc"', 'class="segc s4"');
+  const top = rtSeg([["cups", "Кубки"], ["kings", "Вызовы"], ["month", "Топ месяца"]], rt.view, "rtView");
+  const fseg = rtSeg([["1v1", "1v1"], ["2v2", "2v2"], ["5v5", "5v5"]], rt.format, "rtFormat");
   tabScr("Рейтинг", LEADS[rt.view], top + skel(5));
   let body = "", tm = "";
   try {
-    const d = rt.view === "elo" ? await api("leaderboard", { format: rt.format, division: null })
-      : rt.view === "cups" ? await statsApi({ action: "cups_rank" })
+    if (rt.view !== "month" && rt.format === "5v5") {
+      tabScr("Рейтинг", LEADS[rt.view], top + fseg + empty(rt.view === "cups" ? "Кубки 5v5 на 10 игроков" : "Вызовы 5v5 на 10 игроков", '<span class="st">скоро</span>'));
+      return;
+    }
+    const d = rt.view === "cups" ? await statsApi({ action: "cups_rank", format: rt.format })
       : rt.view === "kings" ? await statsApi({ action: "kings", format: rt.format })
       : await statsApi({ action: "top_all", club: rt.club });
     const t = d;
-    if (rt.view === "elo") {
-      const row = (r) => `<button class="gi${r.me ? " me" : ""}" onclick="openPlayer('${esc(r.nick)}')">${medal(r.place)}<div class="gt"><b>${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><div class="sub">${DIV[r.division]} · ${CLUBN[r.club_id] || ""}</div></div><b>${r.elo}</b></button>`;
-      body = rtSeg([["1v1", "1v1"], ["2v2", "2v2"]], rt.format, "rtFormat") +
-        (d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.elo}</b></div><div class="sub">Рейтинг 7PLAY ${rt.format}</div></div>` : "") +
-        (d.rows.length ? `<div class="glist">${d.rows.slice(0, 20).map(row).join("")}</div>` : empty("Пока нет сыгранных матчей", `<button class="lnk" onclick="go('fight')">Бросить вызов</button>`)) +
-        `<div class="sub foot">Старт 1000 · победа над равным +16 · над сильным больше</div>`;
-    } else if (rt.view === "cups") {
+    if (rt.view === "cups") {
       const row = (r) => `<button class="gi${r.me ? " me" : ""}" onclick="openPlayer('${esc(r.nick)}')">${medal(r.place)}<div class="gt"><b>${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><div class="sub">${r.podiums} в призах · ${r.wins} ${plural(r.wins, "победа", "победы", "побед")} в матчах</div></div><b class="o">${r.titles ? "🏆 " + r.titles : ""}</b></button>`;
-      body = (d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.titles ? "🏆 " + d.mine.titles : d.mine.podiums + " в призах"}</b></div></div>` : "") +
+      body = fseg + (d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.titles ? "🏆 " + d.mine.titles : d.mine.podiums + " в призах"}</b></div></div>` : "") +
         (d.rows.length ? `<div class="glist">${d.rows.map(row).join("")}</div>` : empty("Кубки ещё не сыграны", `<button class="lnk" onclick="go('cup')">Записаться</button>`)) +
         `<div class="sub foot">Сначала победы в кубках · потом призовые места · потом матчи</div>`;
     } else if (rt.view === "kings") {
       const m = MONTHS[new Date(Date.now() + 5 * 3600e3).getUTCMonth()];
       const row = (r) => `<div class="gi${r.me ? " me" : ""}">${medal(r.place, true)}<b style="flex:1">${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.wins} ${plural(r.wins, "победа", "победы", "побед")}</b></div>`;
       const left = d.mine ? d.prizes.min_wins - d.mine.wins : 0;
-      body = rtSeg([["1v1", "1v1"], ["2v2", "2v2"]], d.format, "rtFormat") +
+      body = fseg +
       `<div class="card"><div class="row"><b>👑 Король вызовов · ${m}</b>${d.test ? '<span class="st">Тест</span>' : ""}</div>
        ${przLine(d.prizes.places)}<div class="sub" style="margin-top:8px">${d.format === "2v2" ? "Приз каждому в команде · " : ""}от ${d.prizes.min_wins} побед</div></div>
        ${d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.wins} ${plural(d.mine.wins, "победа", "победы", "побед")}</b></div>${left > 0 ? `<div class="sub">До призов ещё ${left} ${plural(left, "победа", "победы", "побед")}</div>` : ""}</div>` : ""}
@@ -969,8 +967,8 @@ async function openPlayer(nick) {
     <div class="sub"><span class="pill or sm">${DIV[d.division]}</span> ${esc(d.club)}</div>
     ${d.in_club ? `<div class="sub" style="color:var(--ok);margin-top:4px">● сейчас в клубе</div>` : ""}</div></div>
   <div class="tiles t2">
-    <div class="tile"><span>Рейтинг 7PLAY</span><b>${e1}</b><i>2v2 · ${(r["2v2"] || { elo: 1000 }).elo}</i></div>
-    <div class="tile"><span>Кубки</span><b class="o">${d.cup_wins ? "🏆 " + d.cup_wins : "—"}</b><i>${d.rank ? "ранг " + esc(d.rank) : "без ранга"}</i></div>
+    <div class="tile"><span>Ранг клуба</span><b>${d.rank ? esc(d.rank) : "—"}</b><i>${String(d.hours_month).replace(".", ",")} ч в месяце</i></div>
+    <div class="tile"><span>Кубки</span><b class="o">${d.cup_wins ? "🏆 " + d.cup_wins : "—"}</b><i>выиграно</i></div>
   </div>
   ${!d.me && d.has_fastcup ? `<button class="btn" onclick="newChallenge('${esc(d.nick)}')">Бросить вызов</button>` : ""}
   ${sec("Последние матчи")}
