@@ -181,6 +181,8 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .kc-ring.sm{width:64px;height:64px;font-size:20px;margin:12px auto 6px;box-shadow:0 0 0 3px #FF8A2A,0 0 18px rgba(255,138,42,.4)}
 .kc-team{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}.kc-team span{display:block;font-weight:800;font-size:13px;max-width:80px;overflow:hidden;text-overflow:ellipsis}
 .kc-team+.kc-nick{font-size:18px;margin-top:8px}
+.okc{color:var(--ok)!important}.errc{color:var(--err)!important}
+details.more{margin-top:16px}details.more summary{list-style:none;color:var(--or2);font-weight:800;font-size:14px;padding:8px 4px;cursor:pointer}details.more summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -257,55 +259,55 @@ function go(tab) {
 
 // ---------- Анкета ----------
 function onboarding() {
+  setBack(null);
   const first = esc(tg?.initDataUnsafe?.user?.first_name || "");
   $("#app").innerHTML = `${LOGO}
-  <h1>Привет${first ? ", " + first : ""}!<br><span class="o">Создай профиль</span></h1>
-  <p class="sub">Вызовы, кубки и рейтинг игроков 7PLAY. Матчи засчитываются, когда играешь из клуба.</p>
-  <div class="card">
-    <label>Ник</label>
-    <input id="nick" maxlength="16" placeholder="Например, s1mple_kz" autocomplete="off">
-    <div class="hint" id="nickHint">3–16 символов: буквы, цифры, _</div>
-    <label>Твой клуб</label>
-    <div class="seg" id="club">
-      <button data-v="auel">Ауельбекова</button><button data-v="sul">Сулейменова</button>
-    </div>
-    <label>Профиль FASTCUP (можно позже)</label>
-    <input id="fastcup" inputmode="url" placeholder="https://cs2.fastcup.net/id…">
-    <div class="hint">Нужен для вызовов и кубков — матчи играем на FASTCUP. Нет аккаунта? Регистрация через Steam за 2 минуты: <a href="#" onclick="tg?.openLink('https://cs2.fastcup.net');return false">cs2.fastcup.net</a></div>
-    <label>Steam (необязательно)</label>
-    <input id="steam" inputmode="url" placeholder="https://steamcommunity.com/id/…">
-    <label>Рейтинг CS2 Premier</label>
-    <input id="premier" inputmode="numeric" placeholder="Например, 9500 (пусто — нет)">
-    <label>Уровень FACEIT</label>
-    <select id="faceit"><option value="">Нет FACEIT</option>${[1,2,3,4,5,6,7,8,9,10].map(n => `<option>${n}</option>`).join("")}</select>
-    <div class="hint">Нет Premier и FACEIT — оставь пустым, начнёшь как «Бот» 🤖. Дальше растёшь по победам: Тиммейт → Клатчер.</div>
+  <h1 class="lt" style="text-align:center">Привет${first ? ", " + first : ""}</h1>
+  <div class="sub lead" style="text-align:center">Сообщество игроков 7PLAY</div>
+  <div class="glist">
+    <div class="gi"><span class="gic" style="background:#FF5A00">⚔️</span><div class="gt"><b>Вызовы</b><div class="sub">Сыграй с тем кто сейчас в клубе</div></div></div>
+    <div class="gi"><span class="gic" style="background:#3a2408">🏆</span><div class="gt"><b>Кубки с призами</b><div class="sub">До 10 000 бонусов за победу</div></div></div>
+    <div class="gi"><span class="gic" style="background:#1f3a2a">%</span><div class="gt"><b>Кэшбэк до 20%</b><div class="sub">Чем больше играешь тем выше уровень</div></div></div>
   </div>
-  <button class="btn" id="save">Создать профиль</button>`;
-
-  let club = null;
+  <h3 class="sec">Твой профиль</h3>
+  <div class="glist form">
+    <div class="gi col"><b>Ник</b><input id="nick" maxlength="16" placeholder="Например s1mple_kz" autocomplete="off"></div>
+    <div class="gi"><b>Клуб</b><div class="segc sm" id="club"><button data-v="auel">Ауельбекова</button><button data-v="sul">Сулейменова</button></div></div>
+  </div>
+  <div class="sub foot" id="nickHint">3–16 символов · буквы цифры и _</div>
+  <details class="more"><summary>Уровень игры · необязательно</summary>
+    <div class="glist form" style="margin-top:8px">
+      <div class="gi"><b>CS2 Premier</b><input id="premier" inputmode="numeric" placeholder="нет"></div>
+      <div class="gi"><b>FACEIT</b><select id="faceit"><option value="">нет</option>${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option>${n}</option>`).join("")}</select></div>
+    </div>
+    <div class="sub foot">Без уровня начнёшь как Бот 🤖 · дальше растёшь по победам</div>
+  </details>
+  <button class="btn" id="save" disabled>Создать профиль</button>`;
+  let club = null, nickOk = false;
+  const upd = () => { $("#save").disabled = !(club && nickOk); };
   document.querySelectorAll("#club button").forEach((b) => b.onclick = () => {
-    club = b.dataset.v; document.querySelectorAll("#club button").forEach((x) => x.classList.toggle("on", x === b));
+    club = b.dataset.v; document.querySelectorAll("#club button").forEach((x) => x.classList.toggle("on", x === b)); upd();
   });
   let tmr;
   $("#nick").oninput = () => {
-    clearTimeout(tmr); const v = $("#nick").value.trim(); const h = $("#nickHint");
-    if (!/^[A-Za-zА-Яа-яЁё0-9_]{3,16}$/.test(v)) { h.className = "hint"; h.textContent = "3–16 символов: буквы, цифры, _"; return; }
+    clearTimeout(tmr); nickOk = false; upd(); const v = $("#nick").value.trim(); const h = $("#nickHint");
+    if (!/^[A-Za-zА-Яа-яЁё0-9_]{3,16}$/.test(v)) { h.className = "sub foot"; h.textContent = "3–16 символов · буквы цифры и _"; return; }
     tmr = setTimeout(async () => {
       try { const r = await api("nick_free", { nick: v });
-        h.className = "hint " + (r.free ? "ok" : "err"); h.textContent = r.free ? "Ник свободен" : "Ник занят";
+        nickOk = !!r.free; upd();
+        h.className = "sub foot " + (r.free ? "okc" : "errc"); h.textContent = r.free ? "✓ Ник свободен" : "Ник занят · попробуй другой";
       } catch (_) {}
     }, 400);
   };
   $("#save").onclick = async () => {
-    const btn = $("#save"); btn.disabled = true;
+    const btn = $("#save"); btn.disabled = true; btn.textContent = "Создаём…";
     try {
       const r = await api("register", {
-        nick: $("#nick").value.trim(), club_id: club, fastcup_url: $("#fastcup").value.trim(),
-        steam_url: $("#steam").value.trim(), premier: $("#premier").value.trim().replace(/\s/g, ""),
-        faceit_level: $("#faceit").value,
+        nick: $("#nick").value.trim(), club_id: club, fastcup_url: "",
+        premier: $("#premier").value.trim().replace(/\s/g, ""), faceit_level: $("#faceit").value,
       });
-      state.player = r.player; saveMe(); haptic("success"); render(); toast("Профиль создан! Теперь привяжи номер телефона");
-    } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; }
+      state.player = r.player; saveMe(); haptic("success"); render(); toast("Профиль создан · привяжи номер");
+    } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; btn.textContent = "Создать профиль"; }
   };
 }
 
@@ -422,8 +424,9 @@ async function loadMeExtra() {
       .then((r) => r.json()).then((j) => { if (j.ok) state.stats = j; }).catch(() => {});
     const [pg, tl] = await Promise.all([api("player_get", { nick: state.player.nick }), api("team_list"), st]);
     state.meExtra = pg.player;
-    state.team2 = (tl.teams || []).find((x) => x.format === "2v2" && !x.invited) || null;
-    state.team2inv = (tl.teams || []).filter((x) => x.format === "2v2" && x.invited);
+    const ok = (tl.teams || []).filter((x) => !x.invited);
+    state.team2 = ok.length ? { name: ok.map((x) => x.name).join(" · ") } : null;
+    state.team2inv = (tl.teams || []).filter((x) => x.invited);
   } catch (_) { state.meExtra = state.meExtra || { matches: [], cup_wins: 0 }; }
   if (state.tab !== "profile" || !$("#mlist")) return;
   $("#mlist").innerHTML = matchesBlock();
@@ -447,8 +450,7 @@ function subScreen(title, body) {
 function backHome() { setBack(null); state.tab = "profile"; render(); }
 
 function teamScreen() {
-  subScreen("Команды", `<h3 class="sec">2v2</h3><div id="teams"><div class="glist"><div class="gi sk"></div></div></div>
-  <h3 class="sec">5v5</h3><div class="glist"><div class="gi"><span class="sub" style="flex:1">Команды 5v5 и кубки на 10 игроков</span><span class="st">скоро</span></div></div>`);
+  subScreen("Команды", `<div id="teams"><div class="glist"><div class="gi sk"></div><div class="gi sk"></div></div></div>`);
   teamsBlock();
 }
 
@@ -558,8 +560,8 @@ async function fightScreen() {
 function newChallenge(pref = "", fmt0 = "1v1") {
   pushScr("Вызовы", () => go("fight"), `<h1 class="lt">Новый вызов</h1>
   <div class="glist form">
-    <div class="gi"><b>Формат</b><div class="segc sm" id="fmt"><button data-v="1v1" class="${fmt0 === "1v1" ? "on" : ""}">1v1</button><button data-v="2v2" class="${fmt0 === "2v2" ? "on" : ""}">2v2</button></div></div>
-    <div class="gi col"><b>Соперник</b><input id="opp" placeholder="Ник или пусто для открытого" autocomplete="off" value="${esc(pref)}"></div>
+    <div class="gi"><b>Формат</b><div class="segc sm" id="fmt"><button data-v="1v1" class="${fmt0 === "1v1" ? "on" : ""}">1v1</button><button data-v="2v2" class="${fmt0 === "2v2" ? "on" : ""}">2v2</button><button data-v="5v5" class="${fmt0 === "5v5" ? "on" : ""}">5v5</button></div></div>
+    <div class="gi col"><b>Соперник</b><input id="opp" placeholder="Ник игрока или капитана · пусто для открытого" autocomplete="off" value="${esc(pref)}"></div>
     <div class="gi"><b>Когда</b><div class="segc sm" id="tm"><button data-v="now" class="on">Сейчас</button><button data-v="later">Позже</button></div></div>
     <div class="gi" id="dtRow" style="display:none"><b>Время</b><input id="dt" type="datetime-local"></div>
   </div>
@@ -658,14 +660,20 @@ function dispute() {
 // ---------- Команды (в профиле) ----------
 async function teamsBlock() {
   const box = $("#teams"); if (!box) return;
-  let r; try { r = await api("team_list"); } catch (_) { return; }
-  const t = (r.teams || []).filter((x) => x.format === "2v2");
-  box.innerHTML = t.length ? t.map((x) => `<div class="glist"><div class="gi">${ava(x.name)}<div class="gt"><b>${esc(x.name)}</b><div class="sub">${x.members.map((m) => esc(m.nick) + (m.accepted ? "" : " · приглашён")).join(" · ")}</div></div><span class="st ${x.full ? "ok" : ""}">${x.full ? "Готова" : "Нужен напарник"}</span></div>
+  let r; try { r = await api("team_list"); } catch (e) { box.innerHTML = empty(esc(e.message)); return; }
+  const card = (x, size) => `<div class="glist" style="margin-bottom:10px"><div class="gi">${ava(x.name)}<div class="gt"><b>${esc(x.name)}</b><div class="sub">${x.members.filter((m) => m.accepted).length} из ${size} · ${DIV[x.division] || ""}</div></div><span class="st ${x.full ? "ok" : ""}">${x.full ? "Готова" : "Собираем"}</span></div>
+    ${x.members.map((m) => `<div class="gi">${ava(m.nick)}<b style="flex:1">${esc(m.nick)}</b><span class="sub">${m.accepted ? "" : "приглашён"}</span></div>`).join("")}
     ${x.invited ? `<div class="gi"><button class="pbtn" style="flex:1" onclick="teamAct('team_respond',{team_id:'${x.id}',accept:true})">Вступить</button><button class="lnk" onclick="teamAct('team_respond',{team_id:'${x.id}',accept:false})">Отказаться</button></div>` : ""}
-    ${x.captain && !x.full && !x.members.some((m) => !m.accepted) ? `<div class="gi"><input id="inv_${x.id}" class="inl" placeholder="Ник напарника"><button class="pbtn" onclick="teamAct('team_invite',{team_id:'${x.id}',nick:$('#inv_${x.id}').value.trim()})">Позвать</button></div>` : ""}
-    ${!x.invited ? `<button class="gi" style="color:var(--err)" onclick="ask('Точно?',()=>teamAct('team_leave',{team_id:'${x.id}'}))">${x.captain ? "Удалить команду" : "Выйти из команды"}</button>` : ""}</div>`).join("")
-    : `<div class="glist"><div class="gi"><input id="tname" class="inl" placeholder="Название команды"><button class="pbtn" onclick="teamAct('team_create',{name:$('#tname').value.trim()})">Создать</button></div></div>
-       <div class="sub foot">Команда из двух игроков для вызовов и кубков 2v2</div>`;
+    ${x.captain && x.members.length < size ? `<div class="gi"><input id="inv_${x.id}" class="inl" placeholder="Ник игрока"><button class="pbtn" onclick="teamAct('team_invite',{team_id:'${x.id}',nick:$('#inv_${x.id}').value.trim()})">Позвать</button></div>` : ""}
+    ${!x.invited ? `<button class="gi" style="color:var(--err)" onclick="ask('Точно?',()=>teamAct('team_leave',{team_id:'${x.id}'}))">${x.captain ? "Удалить команду" : "Выйти из команды"}</button>` : ""}</div>`;
+  const block = (fmt, size, hint) => {
+    const t = (r.teams || []).filter((x) => x.format === fmt);
+    const mineCap = t.some((x) => x.captain);
+    return sec(fmt) + t.map((x) => card(x, size)).join("") +
+      (mineCap ? "" : `<div class="glist"><div class="gi"><input id="tname_${fmt}" class="inl" placeholder="Название команды ${fmt}"><button class="pbtn" onclick="teamAct('team_create',{format:'${fmt}',name:$('#tname_${fmt}').value.trim()})">Создать</button></div></div>`) +
+      `<div class="sub foot">${hint}</div>`;
+  };
+  box.innerHTML = block("2v2", 2, "Ты и напарник · для вызовов и кубков 2v2") + block("5v5", 5, "Пять игроков · капитан зовёт по нику · для вызовов и кубков 5v5");
 }
 async function teamAct(action, data) {
   try { await api(action, data); haptic("success"); state.meExtra = null; teamsBlock(); } catch (e) { haptic("error"); toast(e.message); }
@@ -694,9 +702,9 @@ function renderCups() {
   const run = d.cups.filter((c) => c.status === "running" && f(c)), fin = d.cups.filter((c) => c.status === "finished" && f(c)).slice(0, 5);
   tabScr("Кубки", "Сетка на 8 · старт когда набрались · призы бонусами", `
   <div class="segc" style="margin:4px 0 6px">${[["1v1", "1v1"], ["2v2", "2v2"], ["5v5", "5v5"]].map(([k, t]) => `<button class="${cupF === k ? "on" : ""}" onclick="cupF='${k}';renderCups()">${t}</button>`).join("")}</div>
-  ${cupF === "5v5" ? empty("Кубки 5v5 на 10 игроков", '<span class="st">скоро</span>') : `<div class="sub foot" style="margin:0 4px 4px">Кубки дивизиона <b style="color:#fff">${DIV[d.my_division]}</b> · растёт по победам</div>`}
+  <div class="sub foot" style="margin:0 4px 4px">Кубки дивизиона <b style="color:#fff">${DIV[d.my_division]}</b>${cupF !== "1v1" ? ` · нужна своя команда ${cupF}` : ""}</div>
   ${run.length ? sec("Идут сейчас") + `<div class="glist">${run.map(row).join("")}</div>` : ""}
-  ${cupF === "5v5" ? "" : sec("Запись открыта") + (reg.length ? `<div class="glist">${reg.map(row).join("")}</div>` : empty("Новые кубки скоро откроются"))}
+  ${sec("Запись открыта") + (reg.length ? `<div class="glist">${reg.map(row).join("")}</div>` : empty("Новые кубки скоро откроются"))}
   ${fin.length ? sec("Завершённые") + `<div class="glist">${fin.map(row).join("")}</div>` : ""}`);
 }
 async function openCup(id) {
@@ -768,10 +776,6 @@ async function topScreen() {
   tabScr("Рейтинг", LEADS[rt.view], top + skel(5));
   let body = "", tm = "";
   try {
-    if (rt.view !== "month" && rt.format === "5v5") {
-      tabScr("Рейтинг", LEADS[rt.view], top + fseg + empty(rt.view === "cups" ? "Кубки 5v5 на 10 игроков" : "⭐ Лучшая команда 5v5", '<span class="st">скоро</span>'));
-      return;
-    }
     const d = rt.view === "cups" ? await statsApi({ action: "cups_rank", format: rt.format })
       : rt.view === "kings" ? await statsApi({ action: "kings", format: rt.format })
       : await statsApi({ action: "top_all", club: rt.club });
@@ -786,16 +790,16 @@ async function topScreen() {
       const row = (r) => `<div class="gi${r.me ? " me" : ""}">${medal(r.place)}<b style="flex:1">${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.wins} ${plural(r.wins, "победа", "победы", "побед")}</b></div>`;
       const left = d.mine ? d.prizes.min_wins - d.mine.wins : 0;
       const k = d.rows[0], team = d.format !== "1v1";
-      const TITLE = { "1v1": "MVP месяца", "2v2": "Лучший дуэт" }[d.format];
+      const TITLE = { "1v1": "MVP месяца", "2v2": "Лучший дуэт", "5v5": "Лучшая команда" }[d.format];
       const ring = (n, big) => `<div class="kc-ring${big ? "" : " sm"}" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${esc(n.slice(0, 2).toUpperCase())}</div>`;
       const crown = k ? `<div class="kingcard" ${!k.me && !team ? `onclick="newChallenge('${esc(k.name)}')"` : ""}>
           <div class="kc-cap">⭐ ${TITLE} · ${m}</div>
           ${team ? `<div class="kc-team">${(k.members.length ? k.members : [k.name]).map((n) => `<div>${ring(n)}<span>${esc(n)}</span></div>`).join("")}</div><div class="kc-nick">${esc(k.name)}</div>`
                  : `${ring(k.name, true)}<div class="kc-nick">${esc(k.name)}</div>`}
           <div class="sub">${k.wins} ${plural(k.wins, "победа", "победы", "побед")} в вызовах ${d.format}</div>
-          ${k.me ? `<div class="kc-me">${team ? "Это вы · держите первое место" : "Это ты · держи первое место"}</div>` : `<button class="btn sm" onclick="event.stopPropagation();newChallenge(${team ? `'', '${d.format}'` : `'${esc(k.name)}'`})">${team ? "Бросить вызов дуэту" : "Бросить вызов MVP"}</button>`}
+          ${k.me ? `<div class="kc-me">${team ? "Это вы · держите первое место" : "Это ты · держи первое место"}</div>` : `<button class="btn sm" onclick="event.stopPropagation();newChallenge(${team ? `'', '${d.format}'` : `'${esc(k.name)}'`})">${d.format === "5v5" ? "Бросить вызов команде" : team ? "Бросить вызов дуэту" : "Бросить вызов MVP"}</button>`}
         </div>`
-        : `<div class="kingcard"><div class="kc-cap">⭐ ${TITLE} · ${m}</div><div class="kc-ring empty">?</div><div class="kc-nick">Место свободно</div><div class="sub">${team ? "Выиграйте вызов вдвоём и станьте лучшим дуэтом" : "Выиграй вызов и стань MVP"}</div><button class="btn sm" onclick="newChallenge('', '${d.format}')">Бросить вызов</button></div>`;
+        : `<div class="kingcard"><div class="kc-cap">⭐ ${TITLE} · ${m}</div><div class="kc-ring empty">?</div><div class="kc-nick">Место свободно</div><div class="sub">${d.format === "5v5" ? "Выиграйте вызов впятером и станьте лучшей командой" : team ? "Выиграйте вызов вдвоём и станьте лучшим дуэтом" : "Выиграй вызов и стань MVP"}</div><button class="btn sm" onclick="newChallenge('', '${d.format}')">Бросить вызов</button></div>`;
       body = fseg + crown +
        `${d.mine && d.mine.place > 1 ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.wins} ${plural(d.mine.wins, "победа", "победы", "побед")}</b></div><div class="sub">До первого места ${Math.max(1, k.wins - d.mine.wins + 1)} ${plural(Math.max(1, k.wins - d.mine.wins + 1), "победа", "победы", "побед")}</div></div>` : ""}
        ${d.rows.length > 1 ? sec("Следующие") + `<div class="glist">${d.rows.slice(1).map(row).join("")}</div>` : ""}
@@ -829,53 +833,6 @@ function rtFormat(v) { rtSet("format", v); }
 function rtDiv(v) { rtSet("division", v); }
 
 
-// ---------- Магазин б/у оборудования ----------
-const SCAT = { headset: "Наушники", mouse: "Мышки", keyboard: "Клавиатуры", monitor: "Мониторы", pc: "ПК", chair: "Кресла", other: "Другое" };
-const CLUBS2 = { auel: "Ауельбекова 41а", sul: "Сулейменова 23/5" };
-let shop = { cat: "", data: null };
-async function shopScreen() {
-  $("#app").innerHTML = `${LOGO}<h1>Магазин</h1><div class="spin"></div>` + nav();
-  let d; try { d = await api("shop_list"); } catch (e) { return toast(e.message); }
-  if (state.tab !== "shop") return;
-  shop.data = d; renderShop();
-}
-function renderShop() {
-  const d = shop.data;
-  const cats = [...new Set(d.items.map((i) => i.category))];
-  const list = d.items.filter((i) => !shop.cat || i.category === shop.cat)
-    .sort((a, b) => (b.status === "mine") - (a.status === "mine") || (a.status === "reserved") - (b.status === "reserved"));
-  const card = (i) => `<div class="sitem ${i.status === "reserved" ? "dim" : ""}" onclick="openItem('${i.id}')">
-    <img src="${esc(i.photos[0] || "")}" loading="lazy" alt="">
-    <div class="b"><div class="t">${esc(i.title)}</div><div class="p">${money(i.price)} ₸</div>
-    <div class="sub" style="font-size:11px">${CLUBS2[i.club_id]}</div>
-    ${i.status === "mine" ? '<span class="st go">Твоя бронь</span>' : i.status === "reserved" ? '<span class="st">Забронирован</span>' : ""}</div></div>`;
-  $("#app").innerHTML = `${LOGO}<h1>Магазин</h1>
-  <p class="sub">Б/у оборудование из клубов 7PLAY. Бронь на ${d.hours} ч, забираешь в клубе, оплата наличными.</p>
-  ${d.staff ? `<button class="btn sm" onclick="staffScreen()">Панель персонала</button>` : ""}
-  ${cats.length > 1 ? `<div class="chips"><button class="${!shop.cat ? "on" : ""}" onclick="shopCat('')">Все</button>${cats.map((c) => `<button class="${shop.cat === c ? "on" : ""}" onclick="shopCat('${c}')">${SCAT[c]}</button>`).join("")}</div>` : ""}
-  <div class="sgrid" style="margin-top:12px">${list.map(card).join("")}</div>
-  ${list.length ? "" : '<div class="card soon"><div class="sub">Сейчас ничего нет в продаже. Загляни позже.</div></div>'}
-  ${d.staff ? "" : `<p class="sub" style="text-align:center;margin-top:24px"><a href="#" onclick="staffCode();return false" style="color:var(--mut)">Я сотрудник клуба</a></p>`}` + nav();
-}
-function shopCat(c) { shop.cat = c; renderShop(); }
-function openItem(id) {
-  const i = shop.data.items.find((x) => x.id === id); if (!i) return;
-  $("#app").innerHTML = `${LOGO}<button class="back" onclick="renderShop()">← Магазин</button>
-  <div class="gal">${i.photos.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>
-  <h1 style="margin-top:14px">${esc(i.title)}</h1>
-  <div style="font-weight:900;font-size:28px">${money(i.price)} ₸</div>
-  ${i.condition ? `<div class="sub" style="margin-top:8px">Состояние: ${esc(i.condition)}</div>` : ""}
-  <div class="card"><div class="sub">📍 ${CLUBS2[i.club_id]}<br>💵 Оплата наличными администратору при получении<br>⏱ Бронь держится ${shop.data.hours} ч</div></div>
-  ${i.status === "available" ? `<button class="btn" onclick="shopAct('shop_reserve','${i.id}')">Беру — забронировать</button>`
-    : i.status === "mine" ? `<div class="card or"><b>Твоя бронь до ${when(i.reserved_until)}</b><div class="sub" style="color:#fff">Подойди к админу клуба, назови ник и оплати наличными.</div></div>
-      <button class="btn ghost" onclick="shopAct('shop_cancel','${i.id}')">Отменить бронь</button>`
-    : `<div class="card soon"><div class="sub">Товар уже забронирован. Если его не заберут — снова появится в продаже.</div></div>`}` + nav();
-}
-async function shopAct(action, id) {
-  try { shop.data = await api(action, { item_id: id }); haptic("success");
-    toast(action === "shop_reserve" ? "Забронировано! Админ клуба уже знает" : "Бронь отменена"); openItem(id); }
-  catch (e) { haptic("error"); toast(e.message); }
-}
 async function staffEntry() {
   if (state.staff === undefined) {
     try { const r = await api("staff_disputes"); state.staff = r.staff; state.staffOpen = r.disputes.length; } catch (_) { state.staff = null; }
@@ -886,9 +843,9 @@ async function staffEntry() {
     : `<p class="sub" style="text-align:center;margin-top:24px"><a href="#" onclick="staffCode();return false" style="color:var(--mut)">Я сотрудник клуба</a></p>`;
 }
 function staffCode() {
-  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('profile')">← Профиль</button><h1>Вход для персонала</h1>
-  <div class="card"><label>Код от управляющей</label><input id="scode" maxlength="10" autocapitalize="characters" placeholder="Например, A1B2C3">
-  <button class="btn sm" onclick="staffClaim()">Войти</button></div>` + nav();
+  pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Вход для персонала</h1>
+  <div class="glist form"><div class="gi col"><b>Код от управляющей</b><input id="scode" maxlength="10" autocapitalize="characters" placeholder="Например A1B2C3"></div></div>
+  <button class="btn" onclick="staffClaim()">Войти</button>`);
 }
 async function staffClaim() {
   try { const r = await api("staff_claim", { code: $("#scode").value }); haptic("success"); state.staff = r.staff; toast(r.staff.role === "manager" ? "Доступ управляющей" : "Доступ админа клуба"); staffScreen(); }
@@ -899,25 +856,27 @@ async function staffClaim() {
 let staffD = null;
 async function staffScreen() {
   state.tab = "profile"; clearInterval(poll);
-  $("#app").innerHTML = `${LOGO}<div class="spin"></div>` + nav();
+  pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Панель персонала</h1>` + skel(2));
   try { staffD = await api("staff_disputes"); } catch (e) { return toast(e.message); }
   renderStaff();
 }
 function renderStaff() {
   const d = staffD, ds = d.disputes || [];
-  const dcard = (x) => { const m = x.match; return `<div class="mrow" style="border-color:var(--or)">
-    <div class="row"><b>${m.kind === "cup" ? "Кубок " : "Вызов "}${m.format}${x.level === "dayana" ? ' · <span class="o">к управляющей</span>' : ""}</b><span class="sub">${when(x.created_at)}</span></div>
-    <div class="vs">${esc(m.a.name)} ${m.score_a ?? "?"} : ${m.score_b ?? "?"} ${esc(m.b.name)}</div>
-    <div class="sub">A: ${m.a.members.map(esc).join(", ")} · Б: ${m.b.members.map(esc).join(", ")}<br>Счёт сообщил ${esc(x.reported_by || "—")}, оспорил ${esc(x.opened_by || "—")}${x.reason ? `: «${esc(x.reason)}»` : ""}</div>
-    ${m.match_url ? `<a href="#" onclick="tg?.openLink('${esc(m.match_url)}');return false">Открыть матч на FASTCUP →</a>` : ""}
-    ${x.chat.length ? `<details><summary class="sub">Чат матча (${x.chat.length})</summary><div class="sub" style="margin-top:6px">${x.chat.map((c) => `<b>${esc(c.nick || "7PLAY")}:</b> ${esc(c.body)}`).join("<br>")}</div></details>` : ""}
-    <div class="row" style="gap:8px"><button class="btn sm" onclick="resolveD(${x.id},'win_a')">Победа ${esc(m.a.name)}</button><button class="btn sm" onclick="resolveD(${x.id},'win_b')">Победа ${esc(m.b.name)}</button></div>
+  const dcard = (x) => { const m = x.match; return `<div class="card" style="border-color:var(--or)">
+    <div class="row"><span class="cap">${m.kind === "cup" ? "Кубок " : "Вызов "}${m.format}${x.level === "dayana" ? " · к управляющей" : ""}</span><span class="sub">${when(x.created_at)}</span></div>
+    <div class="vsbig" style="font-weight:900;font-size:20px;margin:6px 0">${esc(m.a.name)} ${m.score_a ?? "?"} : ${m.score_b ?? "?"} ${esc(m.b.name)}</div>
+    <div class="sub">${m.a.members.map(esc).join(" ")} vs ${m.b.members.map(esc).join(" ")}<br>Счёт сообщил ${esc(x.reported_by || "—")} · оспорил ${esc(x.opened_by || "—")}${x.reason ? ` · «${esc(x.reason)}»` : ""}</div>
+    ${m.match_url ? `<button class="lnk" style="margin:8px 0 0;padding:0" onclick="openLink('${esc(m.match_url)}')">Матч на FASTCUP ›</button>` : ""}
+    ${x.chat.length ? `<details class="more"><summary>Чат матча · ${x.chat.length}</summary><div class="sub" style="margin-top:6px">${x.chat.map((c) => `<b style="color:#fff">${esc(c.nick || "7PLAY")}:</b> ${esc(c.body)}`).join("<br>")}</div></details>` : ""}
+    <div class="two"><button class="btn sm" onclick="resolveD(${x.id},'win_a')">Победа ${esc(m.a.name)}</button><button class="btn sm" onclick="resolveD(${x.id},'win_b')">Победа ${esc(m.b.name)}</button></div>
     <button class="btn ghost sm" onclick="resolveD(${x.id},'replay')">Переиграть</button></div>`; };
-  $("#app").innerHTML = `${LOGO}<button class="back" onclick="go('profile')">← Профиль</button><h1>Панель персонала</h1>
-  <p class="sub">${d.staff.role === "manager" ? "Управляющая · оба клуба" : "Админ · " + CLUBS[d.staff.club_id]}</p>
-  <h2>⚖️ Споры${ds.length ? " — " + ds.length : ""}</h2>
-  ${ds.length ? `<p class="sub">Посмотри матч на FASTCUP и чат, затем реши. Elo и сетка кубка обновятся сами.</p><div class="lst">${ds.map(dcard).join("")}</div>` : `<div class="sub">Открытых споров нет ✅</div>`}
-  ${d.staff.role === "manager" ? `<h2>Блокировка игрока</h2><div class="card"><input id="bnick" placeholder="Ник игрока"><div class="row" style="gap:8px"><button class="btn sm" onclick="banP(true)">Заблокировать</button><button class="btn ghost sm" onclick="banP(false)">Разблокировать</button></div><div class="hint">Заблокированный не может открыть приложение.</div></div>` : ""}` + nav();
+  pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Панель персонала</h1>
+  <div class="sub lead">${d.staff.role === "manager" ? "Управляющая · оба клуба" : "Админ · " + CLUBS[d.staff.club_id]}</div>
+  ${sec(`Споры${ds.length ? " · " + ds.length : ""}`)}
+  ${ds.length ? `<div class="sub foot" style="margin:0 4px 8px">Посмотри матч на FASTCUP и чат · рейтинг и сетка обновятся сами</div>${ds.map(dcard).join("")}` : empty("Открытых споров нет ✅")}
+  ${d.staff.role === "manager" ? `${sec("Блокировка игрока")}<div class="glist form"><div class="gi"><input id="bnick" class="inl" placeholder="Ник игрока" style="text-align:left"></div></div>
+    <div class="two"><button class="btn sm" onclick="banP(true)">Заблокировать</button><button class="btn ghost sm" onclick="banP(false)">Разблокировать</button></div>
+    <div class="sub foot">Заблокированный не может открыть приложение</div>` : ""}`);
 }
 function ask(text, cb) { return new Promise((r) => { const done = (ok) => { if (ok && cb) cb(); r(!!ok); }; tg?.showConfirm ? tg.showConfirm(text, done) : done(window.confirm(text)); }); }
 async function banP(ban) {
@@ -930,58 +889,6 @@ async function resolveD(id, res) {
   try { staffD = await api("staff_resolve", { dispute_id: id, resolution: res }); haptic("success"); toast("Решение отправлено игрокам"); renderStaff(); }
   catch (e) { haptic("error"); toast(e.message); }
 }
-async function staffAct(action, id) {
-  if (action === "staff_sold" && !(await ask("Товар отдан и деньги получены?"))) return;
-  try { const dd = staffD.disputes; staffD = await api(action, { item_id: id }); staffD.disputes = dd; haptic("success"); renderStaff(); }
-  catch (e) { haptic("error"); toast(e.message); }
-}
-let form = { keep: [], fresh: [] };
-function itemForm(id) {
-  const i = id ? staffD.items.find((x) => x.id === id) : null;
-  form = { id: i?.id || null, keep: [...(i?.photos || [])], fresh: [] };
-  const club = i?.club_id || staffD.staff.club_id || state.player.club_id;
-  $("#app").innerHTML = `${LOGO}<button class="back" onclick="renderStaff()">← Управление</button><h1>${i ? "Изменить товар" : "Новый товар"}</h1>
-  <div class="card">
-    <label>Фото (до 5)</label><div class="thumbs" id="thumbs"></div>
-    <label class="btn ghost sm" style="text-align:center">📷 Добавить фото<input type="file" id="ph" accept="image/*" multiple style="display:none"></label>
-    ${staffD.staff.role === "manager" ? `<label>Клуб</label><div class="seg" id="fclub"><button data-v="auel" class="${club === "auel" ? "on" : ""}">Ауельбекова</button><button data-v="sul" class="${club === "sul" ? "on" : ""}">Сулейменова</button></div>` : ""}
-    <label>Категория</label><select id="fcat">${Object.entries(SCAT).map(([k, t]) => `<option value="${k}" ${(i?.category || "headset") === k ? "selected" : ""}>${t}</option>`).join("")}</select>
-    <label>Название</label><input id="ftitle" maxlength="80" value="${esc(i?.title || "")}" placeholder="HyperX Cloud II">
-    <label>Состояние</label><input id="fcond" maxlength="200" value="${esc(i?.condition || "")}" placeholder="Хорошее, работает всё, 1 год в клубе">
-    <label>Цена, ₸</label><input id="fprice" inputmode="numeric" value="${i?.price || ""}" placeholder="8000">
-  </div>
-  <button class="btn" id="fsave" onclick="itemSave('${club}')">${i ? "Сохранить" : "Выставить на продажу"}</button>` + nav();
-  $("#fclub")?.querySelectorAll("button").forEach((b) => b.onclick = () => { $("#fclub").querySelectorAll("button").forEach((x) => x.classList.remove("on")); b.classList.add("on"); });
-  $("#ph").onchange = async (e) => {
-    for (const f of [...e.target.files]) { if (form.keep.length + form.fresh.length >= 5) break; form.fresh.push(await shrink(f)); }
-    e.target.value = ""; thumbs();
-  };
-  thumbs();
-}
-function thumbs() {
-  $("#thumbs").innerHTML = form.keep.map((u, k) => `<div><img src="${esc(u)}"><b onclick="form.keep.splice(${k},1);thumbs()">×</b></div>`).join("") +
-    form.fresh.map((u, k) => `<div><img src="${u}"><b onclick="form.fresh.splice(${k},1);thumbs()">×</b></div>`).join("");
-}
-function shrink(file) {
-  return new Promise((res, rej) => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const k = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement("canvas");
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82)); };
-    img.onerror = () => rej(new Error("Не удалось открыть фото")); img.src = url;
-  });
-}
-async function itemSave(defClub) {
-  const btn = $("#fsave"); btn.disabled = true; btn.textContent = "Загружаю…";
-  try {
-    const dd = staffD.disputes;
-    staffD = await api("staff_item_save", { id: form.id, club_id: $("#fclub .on")?.dataset.v || defClub, category: $("#fcat").value,
-      title: $("#ftitle").value, condition: $("#fcond").value, price: Number($("#fprice").value.replace(/\D/g, "")),
-      keep_photos: form.keep, new_photos: form.fresh });
-    staffD.disputes = dd; haptic("success"); toast("Готово — товар в магазине"); renderStaff();
-  } catch (e) { haptic("error"); toast(e.message); btn.disabled = false; btn.textContent = "Сохранить"; }
-}
-
 // ---------- Профиль другого игрока ----------
 async function openPlayer(nick) {
   const back = state.tab, label = { fight: "Вызовы", cup: "Кубки", top: "Рейтинг", profile: "Профиль" }[back] || "Назад";
