@@ -1,0 +1,4 @@
+-- 021 (12.12): 5v5 включён (cups_ensure и challenge_kings_award с 5v5; API: команды 5v5, вызовы 5v5).
+-- Исправлена ошибка cup_make_match: «column reference id is ambiguous» — кубок падал при старте (8-й участник).
+-- Функции применены через MCP (см. базу): cups_ensure, challenge_kings_award, cup_make_match (переменная v_id).
+-- Проверено тестом в транзакции с откатом: вызов 5v5 (явка, Elo ±16, MVP 5v5), кубок 1v1 от записи до финала (места 1–4, 3 приза), спор → победа Б.
