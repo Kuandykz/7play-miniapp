@@ -104,10 +104,26 @@ Deno.serve(async (req) => {
         if (s.role === "admin" && pz.club_id !== s.club_id) return json({ error: "forbidden" }, 403);
         if (pz.status === "pending") await db.from("prizes").update({ status: "sent", sent_by: me.id, sent_at: new Date().toISOString() }).eq("id", pz.id);
       }
-      let q = db.from("prizes").select("id, kind, amount, club_id, created_at, players(nick, phone)").in("kind", ["beta", "beta_cup"]).eq("status", "pending").order("id");
+      let q = db.from("prizes").select("id, kind, amount, club_id, player_id, created_at, players(nick, phone)").in("kind", ["beta", "beta_cup"]).eq("status", "pending").order("id");
       if (s.role === "admin") q = q.eq("club_id", s.club_id);
       const { data } = await q;
-      return json({ ok: true, payouts: (data ?? []).map((x: any) => ({ id: x.id, kind: x.kind, amount: x.amount, club_id: x.club_id, nick: x.players?.nick, phone: x.players?.phone })) });
+      const pids = [...new Set((data ?? []).map((x: any) => x.player_id))];
+      const { data: rv } = pids.length ? await db.from("beta_reviews").select("player_id").in("player_id", pids) : { data: [] as any[] };
+      const ok = new Set((rv ?? []).map((r: any) => r.player_id));
+      const rows = (data ?? []).filter((x: any) => ok.has(x.player_id));
+      return json({ ok: true, waiting_review: (data ?? []).length - rows.length,
+        payouts: rows.map((x: any) => ({ id: x.id, kind: x.kind, amount: x.amount, club_id: x.club_id, nick: x.players?.nick, phone: x.players?.phone })) });
+    }
+
+    // Бета-тест: отзыв о приложении и клубе — после него админ начисляет бета-бонусы
+    if (body.action === "beta_review") {
+      const rating = Math.round(Number(body.rating));
+      const text = String(body.text ?? "").trim().replace(/\s+/g, " ").slice(0, 1500);
+      if (!(rating >= 1 && rating <= 5)) return json({ error: "rating", message: "Поставь оценку от 1 до 5" }, 400);
+      if (text.length < 25 || text.split(" ").length < 4) return json({ error: "short", message: "Напиши подробнее · что понравилось и что неудобно" }, 400);
+      await db.from("beta_reviews").upsert({ player_id: me.id, rating, body: text, updated_at: new Date().toISOString() });
+      const { data: pz } = await db.from("prizes").select("amount").eq("player_id", me.id).in("kind", ["beta", "beta_cup"]).eq("status", "pending");
+      return json({ ok: true, waiting: ((pz ?? []) as { amount: number }[]).reduce((a, x) => a + Number(x.amount || 0), 0) });
     }
 
     // «Топ месяца» по всем гостям клуба (имя — ник из приложения или последние 4 цифры номера)
@@ -161,12 +177,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    const [ms, cupsPlayed, cupWins, prizes, top] = await Promise.all([
+    const [ms, cupsPlayed, cupWins, prizes, top, rev] = await Promise.all([
       teams.length ? db.from("matches").select("kind, winner").eq("status", "confirmed").eq("presence_ok", true).or(inT) : Promise.resolve({ data: [] }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams) : Promise.resolve({ count: 0 }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams).eq("place", 1) : Promise.resolve({ count: 0 }),
-      db.from("prizes").select("amount, status").eq("player_id", me.id).in("kind", ["cup", "challenge_month", "beta", "beta_cup"]).in("status", ["pending", "sent"]),
+      db.from("prizes").select("amount, status, kind").eq("player_id", me.id).in("kind", ["cup", "challenge_month", "beta", "beta_cup"]).in("status", ["pending", "sent"]),
       db.rpc("leaderboard", { p_format: "1v1", p_division: null, p_limit: 1000 }),
+      db.from("beta_reviews").select("rating").eq("player_id", me.id).maybeSingle(),
     ]);
 
     const s = { challenge: { games: 0, wins: 0 }, cup: { games: 0, wins: 0, played: cupsPlayed.count ?? 0, won: cupWins.count ?? 0 } };
@@ -181,6 +198,7 @@ Deno.serve(async (req) => {
       ok: true, stats: s,
       elo_place: { place: i >= 0 ? i + 1 : null, players: rows.length },
       bonuses: ((prizes.data ?? []) as { amount: number }[]).reduce((a, p) => a + Number(p.amount || 0), 0),
+      beta: { reviewed: !!rev.data, waiting: ((prizes.data ?? []) as { amount: number; status: string; kind: string }[]).filter((p) => p.status === "pending" && p.kind?.startsWith("beta")).reduce((a, p) => a + Number(p.amount || 0), 0) },
     });
   } catch (e) {
     console.error(e);

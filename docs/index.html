@@ -404,6 +404,7 @@ function profileScreen() {
     <button class="icon" onclick="editScreen()" aria-label="Настройки"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
   ${setupCard(p)}
   ${rankCard(p)}
+  <div id="betaRev">${betaRevRow()}</div>
   <h3 class="sec">Статистика</h3>
   ${gameCard(p)}
   <h3 class="sec">Последние матчи</h3>
@@ -434,6 +435,7 @@ async function loadMeExtra() {
   if (state.tab !== "profile" || !$("#mlist")) return;
   $("#mlist").innerHTML = matchesBlock();
   if ($("#game")) $("#game").outerHTML = gameCard(state.player);
+  if ($("#betaRev")) $("#betaRev").innerHTML = betaRevRow();
   if ($("#tval")) $("#tval").innerHTML = state.team2 ? esc(state.team2.name) : state.team2inv?.length ? `<span class="badge">приглашение</span>` : "Нет";
 }
 
@@ -547,7 +549,7 @@ async function fightScreen() {
   const done = d.mine.filter((m) => !active.includes(m)).slice(0, 5);
   tabScr("Вызовы", "Матч засчитывается если оба в клубе", `
   <button class="btn" onclick="newChallenge()">Бросить вызов</button>
-  ${betaRow("Бета-тест · 1 000 бонусов", "За первый вызов 1v1 2v2 5v5 · каждому")}
+  ${betaRow("Бета-тест · 1 000 бонусов", "За первый вызов 1v1 2v2 5v5 и отзыв")}
   <button class="gi king" onclick="rt.view='kings';go('top')"><span class="gic" style="background:#3a2408">⭐</span><div class="gt"><b>MVP месяца</b><div class="sub">Больше всех побед · 3 000 бонусов</div></div>${CHEV}</button>
   ${active.length ? sec("Мои матчи") + `<div class="glist">${active.map(mrow).join("")}</div>` : ""}
   ${sec(`В клубе сейчас${onl.length ? " · " + onl.length : ""}`)}
@@ -868,7 +870,7 @@ let staffD = null;
 async function staffScreen() {
   state.tab = "profile"; clearInterval(poll);
   pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Панель персонала</h1>` + skel(2));
-  try { const [a, b] = await Promise.all([api("staff_disputes"), statsApi({ action: "staff_payouts" }).catch(() => ({ payouts: [] }))]); staffD = { ...a, payouts: b.payouts || [] }; } catch (e) { return toast(e.message); }
+  try { const [a, b] = await Promise.all([api("staff_disputes"), statsApi({ action: "staff_payouts" }).catch(() => ({ payouts: [] }))]); staffD = { ...a, payouts: b.payouts || [], waiting_review: b.waiting_review || 0 }; } catch (e) { return toast(e.message); }
   renderStaff();
 }
 function renderStaff() {
@@ -887,6 +889,7 @@ function renderStaff() {
   ${(d.payouts || []).length ? `<div class="sub foot" style="margin:0 4px 8px">Бета-тест · начисли бонусы гостю в Langame и нажми «Готово»</div><div class="glist">${d.payouts.map((x) => `<div class="gi">${ava(x.nick || "?")}
     <div class="gt"><b>${esc(x.nick || "—")} · ${money(x.amount)}</b><div class="sub">${x.phone ? "+" + esc(String(x.phone).replace(/\D/g, "")) : "без номера"} · ${x.kind === "beta_cup" ? "бета-кубок" : "вызов"} · ${CLUBS[x.club_id]?.split(" ")[0] || ""}</div></div>
     <button class="pbtn" onclick="payoutDone(${x.id})">Готово</button></div>`).join("")}</div>` : empty("Начислять нечего ✅")}
+  ${d.waiting_review ? `<div class="sub foot">Ещё ${d.waiting_review} ждут отзыва гостя · появятся здесь после отзыва</div>` : ""}
   ${sec(`Споры${ds.length ? " · " + ds.length : ""}`)}
   ${ds.length ? `<div class="sub foot" style="margin:0 4px 8px">Посмотри матч на FASTCUP и чат · рейтинг и сетка обновятся сами</div>${ds.map(dcard).join("")}` : empty("Открытых споров нет ✅")}
   ${d.staff.role === "manager" ? `${sec("Блокировка игрока")}<div class="glist form"><div class="gi"><input id="bnick" class="inl" placeholder="Ник игрока" style="text-align:left"></div></div>
@@ -894,9 +897,38 @@ function renderStaff() {
     <div class="sub foot">Заблокированный не может открыть приложение</div>` : ""}`);
 }
 function ask(text, cb) { return new Promise((r) => { const done = (ok) => { if (ok && cb) cb(); r(!!ok); }; tg?.showConfirm ? tg.showConfirm(text, done) : done(window.confirm(text)); }); }
+function betaRevRow() {
+  const b = state.stats?.beta; if (!b || b.reviewed || !b.waiting) return "";
+  return `<button class="gi glone" style="border-color:var(--or);margin:0 0 4px" onclick="reviewScreen()"><span class="gic" style="background:#FF5A00">🎁</span><div class="gt"><b>${money(b.waiting)} бонусов ждут тебя</b><div class="sub">Оставь отзыв о приложении и клубе</div></div>${CHEV}</button>`;
+}
+let revRate = 0;
+function reviewScreen() {
+  revRate = 0;
+  pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Отзыв</h1>
+  <div class="sub lead">Как тебе приложение и клуб · после отзыва админ начислит бета-бонусы</div>
+  ${sec("Оценка")}
+  <div class="segc" id="revStars">${[1, 2, 3, 4, 5].map((n) => `<button onclick="setRate(${n})">${n} ★</button>`).join("")}</div>
+  ${sec("Что понравилось · что неудобно")}
+  <div class="glist form"><div class="gi"><textarea id="revText" class="inl" rows="5" maxlength="1500" placeholder="Например · удобно бросать вызов но не понял как ввести счёт" style="text-align:left;width:100%;resize:none;min-height:110px;background:none;border:0;color:#fff;font:600 15px Montserrat,sans-serif"></textarea></div></div>
+  <div class="sub foot">Минимум пару предложений · это помогает сделать 7PLAY лучше</div>
+  <button class="btn" onclick="sendReview()">Отправить</button>`);
+}
+function setRate(n) { revRate = n; haptic("light"); document.querySelectorAll("#revStars button").forEach((b, i) => b.classList.toggle("on", i === n - 1)); }
+async function sendReview() {
+  const text = ($("#revText")?.value || "").trim();
+  if (!revRate) return toast("Поставь оценку");
+  if (text.length < 25 || text.split(/\s+/).length < 4) return toast("Напиши чуть подробнее");
+  try {
+    const r = await fetch(API.replace("/api", "/stats"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "", action: "beta_review", rating: revRate, text }) });
+    const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(j.message || "Не удалось отправить");
+    haptic("success"); toast(j.waiting ? `Спасибо · ${money(j.waiting)} бонусов начислит админ` : "Спасибо за отзыв");
+    if (state.stats?.beta) state.stats.beta.reviewed = true;
+    state.tab = "profile"; render();
+  } catch (e) { haptic("error"); toast(e.message); }
+}
 async function payoutDone(id) {
   if (!(await ask("Бонусы начислены в Langame?"))) return;
-  try { const b = await statsApi({ action: "staff_payout", prize_id: id }); staffD.payouts = b.payouts || []; haptic("success"); toast("Отмечено"); renderStaff(); }
+  try { const b = await statsApi({ action: "staff_payout", prize_id: id }); staffD.payouts = b.payouts || []; staffD.waiting_review = b.waiting_review || 0; haptic("success"); toast("Отмечено"); renderStaff(); }
   catch (e) { haptic("error"); toast(e.message); }
 }
 async function banP(ban) {
@@ -968,6 +1000,7 @@ async function start() {
     const sp = tg.initDataUnsafe?.start_param || new URLSearchParams(location.search).get("startapp") || "";
     if (r.player && sp.startsWith("match_")) { state.tab = "fight"; return openMatch(sp.slice(6)); }
     if (r.player && sp.startsWith("cup_")) { state.tab = "cup"; return openCup(sp.slice(4)); }
+    if (r.player && sp === "review") { state.tab = "profile"; render(); return reviewScreen(); }
     if (r.player && sp === "prizes") { state.tab = "profile"; render(); return myPrizesScreen(); }
     if (r.player && sp === "top") { state.tab = "top"; }
     if (r.player && sp.startsWith("dispute_")) { return staffScreen(); }
