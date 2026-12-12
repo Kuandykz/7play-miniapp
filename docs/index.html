@@ -178,6 +178,9 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .kc-nick{font-weight:900;font-size:24px}
 .kc-me{margin-top:12px;font-weight:800;color:#ffcf7a}
 .kingcard .btn{margin-top:14px}
+.kc-ring.sm{width:64px;height:64px;font-size:20px;margin:12px auto 6px;box-shadow:0 0 0 3px #FF8A2A,0 0 18px rgba(255,138,42,.4)}
+.kc-team{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}.kc-team span{display:block;font-weight:800;font-size:13px;max-width:80px;overflow:hidden;text-overflow:ellipsis}
+.kc-team+.kc-nick{font-size:18px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -533,7 +536,7 @@ async function fightScreen() {
   const done = d.mine.filter((m) => !active.includes(m)).slice(0, 5);
   tabScr("Вызовы", "Матч засчитывается если оба в клубе", `
   <button class="btn" onclick="newChallenge()">Бросить вызов</button>
-  <button class="gi king" onclick="rt.view='kings';go('top')"><span class="gic" style="background:#3a2408">👑</span><div class="gt"><b>Король вызовов месяца</b><div class="sub">1 место · 3 000 бонусов</div></div>${CHEV}</button>
+  <button class="gi king" onclick="rt.view='kings';go('top')"><span class="gic" style="background:#3a2408">⭐</span><div class="gt"><b>MVP месяца</b><div class="sub">Больше всех побед · 1 место 3 000 бонусов</div></div>${CHEV}</button>
   ${active.length ? sec("Мои матчи") + `<div class="glist">${active.map(mrow).join("")}</div>` : ""}
   ${sec(`В клубе сейчас${onl.length ? " · " + onl.length : ""}`)}
   ${onl.length ? `<div class="glist">${onl.slice(0, 15).map((x) => `<div class="gi">${ava(x.nick)}
@@ -545,10 +548,10 @@ async function fightScreen() {
   ${done.length ? sec("История") + `<div class="glist">${done.map(mrow).join("")}</div>` : ""}
   ${bookBtn("btn ghost sm")}`);
 }
-function newChallenge(pref = "") {
+function newChallenge(pref = "", fmt0 = "1v1") {
   pushScr("Вызовы", () => go("fight"), `<h1 class="lt">Новый вызов</h1>
   <div class="glist form">
-    <div class="gi"><b>Формат</b><div class="segc sm" id="fmt"><button data-v="1v1" class="on">1v1</button><button data-v="2v2">2v2</button></div></div>
+    <div class="gi"><b>Формат</b><div class="segc sm" id="fmt"><button data-v="1v1" class="${fmt0 === "1v1" ? "on" : ""}">1v1</button><button data-v="2v2" class="${fmt0 === "2v2" ? "on" : ""}">2v2</button></div></div>
     <div class="gi col"><b>Соперник</b><input id="opp" placeholder="Ник или пусто для открытого" autocomplete="off" value="${esc(pref)}"></div>
     <div class="gi"><b>Когда</b><div class="segc sm" id="tm"><button data-v="now" class="on">Сейчас</button><button data-v="later">Позже</button></div></div>
     <div class="gi" id="dtRow" style="display:none"><b>Время</b><input id="dt" type="datetime-local"></div>
@@ -557,7 +560,7 @@ function newChallenge(pref = "") {
   <div class="sub foot" id="oppHint">Открытый вызов увидят игроки твоего и соседнего дивизиона</div>
   <div class="sub foot">Забронируй ПК заранее · матч засчитается если все в клубе</div>
   <button class="btn" id="send">Отправить вызов</button>`);
-  let fmt = "1v1", tm = "now";
+  let fmt = fmt0, tm = "now";
   const seg = (id, cb) => document.querySelectorAll(`#${id} button`).forEach((b) => b.onclick = () => { document.querySelectorAll(`#${id} button`).forEach((x) => x.classList.toggle("on", x === b)); cb(b.dataset.v); });
   seg("fmt", (v) => fmt = v);
   seg("tm", (v) => { tm = v; $("#dtRow").style.display = v === "later" ? "flex" : "none"; });
@@ -739,17 +742,17 @@ function pickForm(m) {
 }
 
 
-// ---------- Рейтинг: «Топ месяца», Король вызовов, Elo, мои призы ----------
+// ---------- Рейтинг: Кубки, Вызовы (MVP / Лучший дуэт), Топ месяца ----------
 const CLUBN = { auel: "Ауельбекова", sul: "Сулейменова" };
 const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
-const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели", challenge_month: "Король вызовов" };
+const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели", challenge_month: "MVP вызовов" };
 const PSTAT = { test: ["Тест", ""], pending: ["К выдаче", "go"], sent: ["Выдан", "ok"], failed: ["Ошибка", "bad"] };
 let rt = { view: "cups", club: null, format: "1v1", tmAll: false };
 function rtSeg(items, cur, fn) { return `<div class="segc" style="margin:8px 0">${items.map(([k, t]) => `<button class="${cur === k ? "on" : ""}" onclick="${fn}('${k}')">${t}</button>`).join("")}</div>`; }
 function rtSet(k, v) { rt[k] = v; topScreen(); }
 const medal = (p, crown) => p <= 3 ? `<span class="pl">${(crown ? ["👑", "🥈", "🥉"] : ["🥇", "🥈", "🥉"])[p - 1]}</span>` : `<span class="pl">${p}</span>`;
 const hrs = (h) => String(h).replace(".", ",") + " ч";
-const LEADS = { cups: "Кто сильнее всех в кубках", kings: "Больше всех побед в вызовах за месяц", month: "Кто больше всех играет в клубе · все гости" };
+const LEADS = { cups: "Кто сильнее всех в кубках", kings: "MVP и лучший дуэт месяца по победам в вызовах", month: "Кто больше всех играет в клубе · все гости" };
 async function topScreen() {
   if (!["cups", "kings", "month"].includes(rt.view)) rt.view = "cups";
   rt.club = rt.club || state.player.club_id;
@@ -759,7 +762,7 @@ async function topScreen() {
   let body = "", tm = "";
   try {
     if (rt.view !== "month" && rt.format === "5v5") {
-      tabScr("Рейтинг", LEADS[rt.view], top + fseg + empty(rt.view === "cups" ? "Кубки 5v5 на 10 игроков" : "Вызовы 5v5 на 10 игроков", '<span class="st">скоро</span>'));
+      tabScr("Рейтинг", LEADS[rt.view], top + fseg + empty(rt.view === "cups" ? "Кубки 5v5 на 10 игроков" : "⭐ Лучшая команда 5v5", '<span class="st">скоро</span>'));
       return;
     }
     const d = rt.view === "cups" ? await statsApi({ action: "cups_rank", format: rt.format })
@@ -773,21 +776,23 @@ async function topScreen() {
         `<div class="sub foot">Сначала победы в кубках · потом призовые места · потом матчи</div>`;
     } else if (rt.view === "kings") {
       const m = MONTHS[new Date(Date.now() + 5 * 3600e3).getUTCMonth()];
-      const row = (r) => `<div class="gi${r.me ? " me" : ""}">${medal(r.place, true)}<b style="flex:1">${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.wins} ${plural(r.wins, "победа", "победы", "побед")}</b></div>`;
+      const row = (r) => `<div class="gi${r.me ? " me" : ""}">${medal(r.place)}<b style="flex:1">${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.wins} ${plural(r.wins, "победа", "победы", "побед")}</b></div>`;
       const left = d.mine ? d.prizes.min_wins - d.mine.wins : 0;
-      const k = d.rows[0];
-      const crown = k ? `<div class="kingcard" ${!k.me && d.format === "1v1" ? `onclick="newChallenge('${esc(k.name)}')"` : ""}>
-          <div class="kc-cap">👑 Король вызовов · ${m}</div>
-          <div class="kc-ring">${esc(k.name.slice(0, 2).toUpperCase())}</div>
-          <div class="kc-nick">${esc(k.name)}</div>
+      const k = d.rows[0], team = d.format !== "1v1";
+      const TITLE = { "1v1": "MVP месяца", "2v2": "Лучший дуэт" }[d.format];
+      const ring = (n, big) => `<div class="kc-ring${big ? "" : " sm"}" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${esc(n.slice(0, 2).toUpperCase())}</div>`;
+      const crown = k ? `<div class="kingcard" ${!k.me && !team ? `onclick="newChallenge('${esc(k.name)}')"` : ""}>
+          <div class="kc-cap">⭐ ${TITLE} · ${m}</div>
+          ${team ? `<div class="kc-team">${(k.members.length ? k.members : [k.name]).map((n) => `<div>${ring(n)}<span>${esc(n)}</span></div>`).join("")}</div><div class="kc-nick">${esc(k.name)}</div>`
+                 : `${ring(k.name, true)}<div class="kc-nick">${esc(k.name)}</div>`}
           <div class="sub">${k.wins} ${plural(k.wins, "победа", "победы", "побед")} в вызовах ${d.format}</div>
-          ${k.me ? `<div class="kc-me">Это ты · держи трон</div>` : `<button class="btn sm" onclick="event.stopPropagation();newChallenge(${d.format === "1v1" ? `'${esc(k.name)}'` : ""})">Бросить вызов королю</button>`}
+          ${k.me ? `<div class="kc-me">${team ? "Это вы · держите первое место" : "Это ты · держи первое место"}</div>` : `<button class="btn sm" onclick="event.stopPropagation();newChallenge(${team ? `'', '${d.format}'` : `'${esc(k.name)}'`})">${team ? "Бросить вызов дуэту" : "Бросить вызов MVP"}</button>`}
         </div>`
-        : `<div class="kingcard"><div class="kc-cap">👑 Король вызовов · ${m}</div><div class="kc-ring empty">?</div><div class="kc-nick">Трон свободен</div><div class="sub">Выиграй вызов и стань королём</div><button class="btn sm" onclick="go('fight')">Бросить вызов</button></div>`;
+        : `<div class="kingcard"><div class="kc-cap">⭐ ${TITLE} · ${m}</div><div class="kc-ring empty">?</div><div class="kc-nick">Место свободно</div><div class="sub">${team ? "Выиграйте вызов вдвоём и станьте лучшим дуэтом" : "Выиграй вызов и стань MVP"}</div><button class="btn sm" onclick="newChallenge('', '${d.format}')">Бросить вызов</button></div>`;
       body = fseg + crown +
-       `${d.mine && d.mine.place > 1 ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.wins} ${plural(d.mine.wins, "победа", "победы", "побед")}</b></div><div class="sub">До короля ${Math.max(1, k.wins - d.mine.wins + 1)} ${plural(Math.max(1, k.wins - d.mine.wins + 1), "победа", "победы", "побед")}</div></div>` : ""}
-       ${d.rows.length > 1 ? sec("Претенденты") + `<div class="glist">${d.rows.slice(1).map(row).join("")}</div>` : ""}
-       <div class="sub foot">Больше всех побед за месяц · с одним соперником 1 матч в день · новый король 1 числа</div>`;
+       `${d.mine && d.mine.place > 1 ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.wins} ${plural(d.mine.wins, "победа", "победы", "побед")}</b></div><div class="sub">До первого места ${Math.max(1, k.wins - d.mine.wins + 1)} ${plural(Math.max(1, k.wins - d.mine.wins + 1), "победа", "победы", "побед")}</div></div>` : ""}
+       ${d.rows.length > 1 ? sec("Следующие") + `<div class="glist">${d.rows.slice(1).map(row).join("")}</div>` : ""}
+       <div class="sub foot">Больше всех побед за месяц · с одним соперником 1 матч в день · итоги 1 числа</div>`;
     } else {
     // «Топ месяца» — все гости клуба, отдельная вкладка
     const mo = MONTHS[new Date(Date.now() + 5 * 3600e3).getUTCMonth()];

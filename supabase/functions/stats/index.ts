@@ -81,15 +81,19 @@ Deno.serve(async (req) => {
       return json({ ok: true, rows: all.slice(0, 30), mine: all.find((r) => r.me) ?? null });
     }
 
-    // Король вызовов месяца: таблица 1v1 или 2v2
+    // MVP месяца (1v1) / Лучший дуэт (2v2): таблица побед в вызовах
     if (body.action === "kings") {
       const format = body.format === "2v2" ? "2v2" : "1v1";
       const [{ data: rows }, { data: st }] = await Promise.all([
         db.rpc("challenge_kings", { p_format: format }),
         db.from("settings").select("key, value").in("key", ["challenge_month_prizes", "test_mode"]),
       ]);
-      const all = ((rows ?? []) as { place: number; team_id: string; name: string; wins: number; games: number }[])
-        .map((r) => ({ place: r.place, name: r.name, wins: r.wins, games: r.games, me: teams.includes(r.team_id) }));
+      const list = ((rows ?? []) as { place: number; team_id: string; name: string; wins: number; games: number }[]).slice(0, 20);
+      const { data: mem } = list.length && format !== "1v1"
+        ? await db.from("team_members").select("team_id, players(nick)").in("team_id", list.map((r) => r.team_id)).eq("accepted", true)
+        : { data: [] as any[] };
+      const all = list.map((r) => ({ place: r.place, name: r.name, wins: r.wins, games: r.games, me: teams.includes(r.team_id),
+        members: ((mem ?? []) as any[]).filter((m) => m.team_id === r.team_id).map((m) => m.players?.nick).filter(Boolean) }));
       return json({
         ok: true, format, rows: all.slice(0, 20), mine: all.find((r) => r.me) ?? null,
         prizes: st?.find((x) => x.key === "challenge_month_prizes")?.value ?? { places: [3000, 2000, 1000], min_wins: 3 },
