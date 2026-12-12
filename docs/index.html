@@ -767,7 +767,7 @@ function rtSeg(items, cur, fn) { return `<div class="segc" style="margin:8px 0">
 function rtSet(k, v) { rt[k] = v; topScreen(); }
 const medal = (p, crown) => p <= 3 ? `<span class="pl">${(crown ? ["👑", "🥈", "🥉"] : ["🥇", "🥈", "🥉"])[p - 1]}</span>` : `<span class="pl">${p}</span>`;
 const hrs = (h) => String(h).replace(".", ",") + " ч";
-const LEADS = { cups: "Кто сильнее всех в кубках", kings: "MVP и лучший дуэт месяца по победам в вызовах", month: "Кто больше всех играет в клубе · все гости" };
+const LEADS = { cups: "Кто сильнее всех в кубках", kings: "Лучшие в вызовах за месяц", month: "Кто больше всех играет в клубе · все гости" };
 async function topScreen() {
   if (!["cups", "kings", "month"].includes(rt.view)) rt.view = "cups";
   rt.club = rt.club || state.player.club_id;
