@@ -22,14 +22,26 @@ async function tgId(raw: string): Promise<number | null> {
   try { return JSON.parse(p.get("user") || "{}").id ?? null; } catch { return null; }
 }
 
-// «Имя Ф.» из ФИО Langame (фамилия обычно первой); мусорные слова отбрасываем
-const BAD = /^(заполнить|заполни|гость|клиент|игрок|user|guest|test|тест|нет|имя|фамилия)$/i;
+// «Имя Ф.» из поля fio Langame: там «Фамилия Имя». Битую кодировку (Ð…) чиним, заглушки вроде «Заполнить» отбрасываем.
+const BAD = /^(заполнить|заполни|гость|клиент|игрок|user|guest|test|тест|нет|имя|фамилия|null|undefined)$/i;
+function fixEnc(v: string): string {
+  if (!/[ÐÑÃ][\u0080-\u00BF]/.test(v)) return v;
+  // по словам: слово, которое не декодируется (байты потеряны), выбрасываем
+  return v.split(/\s+/).map((x) => {
+    if (!/[ÐÑÃ]/.test(x)) return x;
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from([...x].map((c) => c.charCodeAt(0) & 255))); } catch { return ""; }
+  }).join(" ");
+}
 function shortName(fio: string | null): string {
-  const w = String(fio ?? "").split(/\s+/).filter((x) => /^[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі-]{2,}$/.test(x) && !BAD.test(x));
+  const raw = fixEnc(String(fio ?? "")).split(/\s+/);
+  const surnameIsPlaceholder = raw.length > 1 && BAD.test(raw[0]);
+  const w = raw.filter((x) => /^[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі-]{2,}$/.test(x) && !BAD.test(x));
   if (!w.length) return "";
-  if (w.length > 1 && /(ов|ев|ин|ова|ева|ина|ұлы|қызы|uly|kyzy)$/i.test(w[0])) [w[0], w[1]] = [w[1], w[0]];
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1).toLowerCase();
-  return (cap(w[0]) + (w[1] ? " " + w[1][0].toUpperCase() + "." : "")).slice(0, 16);
+  if (w.length === 1) return cap(w[0]).slice(0, 16);
+  if (surnameIsPlaceholder) return cap(w[0]).slice(0, 16);
+  // Фамилия идёт первой: показываем «Имя Ф.»
+  return (cap(w[1]) + " " + w[0][0].toUpperCase() + ".").slice(0, 16);
 }
 
 const ORIGIN = "https://kuandykz.github.io";

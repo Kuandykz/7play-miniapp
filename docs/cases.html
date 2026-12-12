@@ -120,7 +120,7 @@ input:focus{border-color:var(--or)}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v10</span></p></div>
+<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v11</span></p></div>
 <div class="ov" id="ov"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -230,7 +230,7 @@ function wheelTab(s) {
     <div class="wwrap"><div class="pin">${I.pin}</div>${wheelSVG(s.wheel)}<div class="hubc">7</div></div>
     <div class="spinrow"><button class="btn" id="spinb" ${spins ? "" : "disabled"} onclick="spin()">Крутить</button>
       <div class="avail"><span class="dot"></span>${spins ? `Доступно вращений: ${spins}` : "Пополни от 5 000 ₸ — и крути"}</div></div>
-    ${tgCard}${winsList(s.wins?.wheel, false)}</div>`;
+    ${tgCard}${wheelPrizes(s)}</div>`;
 }
 
 function chips(items) {
@@ -277,6 +277,18 @@ function casePrizes(s) {
   ];
   return `<h2>Главные <span class="o">призы</span></h2><div class="sub">Столько можно забрать из одного кейса</div>
   <div class="prizes">${cards.map(([ic, t, d, v]) => `<div class="prz"><div class="ic">${ic}</div><div style="min-width:0"><b>${t}</b><span>${d}</span></div><i>до ${fmt(v)}<small>бонусов</small></i></div>`).join("")}</div>`;
+}
+// Главные призы колеса (вместо ленты выигрышей, как в кейсах)
+function wheelPrizes(s) {
+  const ids = [...new Set(s.wheel || [])];
+  const bonus = ids.filter((id) => id[0] !== "m").map(amt).sort((a, b) => b - a);
+  const bar = ids.filter((id) => id[0] === "m");
+  const cards = [];
+  if (bonus[0]) cards.push(["★", "Джекпот колеса", "самый редкий сектор", "до " + fmt(bonus[0]), "бонусов"]);
+  bonus.slice(1, 3).forEach((v) => cards.push([I.bag, fmt(v) + " бонусов", "на счёт Langame", fmt(v), "бонусов"]));
+  bar.forEach((id) => cards.push([I.bag, nm(id), "с бара клуба", fmt(amt(id)), "₸"]));
+  return `<h2>Главные <span class="o">призы</span></h2><div class="sub">Что можно выиграть за одно вращение</div>
+  <div class="prizes">${cards.map(([ic, t, d, v, u]) => `<div class="prz"><div class="ic">${ic}</div><div style="min-width:0"><b>${t}</b><span>${d}</span></div><i>${v}<small>${u}</small></i></div>`).join("")}</div>`;
 }
 // Последние выигрыши — вид как на старой странице, но только крупные (от 1 000) и призы с бара
 function winsList(list, showType = true) {
