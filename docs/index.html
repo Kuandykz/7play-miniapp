@@ -170,6 +170,14 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 #app .gi input[type=datetime-local]{text-align:right}
 .divider{height:1px;background:var(--line);margin:24px 0 4px}
 .tiles.t1{grid-template-columns:1fr}.tiles.t1 .tile{padding:14px 8px;gap:4px}.tiles.t1 .tile b{font-size:28px}
+
+.kingcard{text-align:center;background:radial-gradient(120% 90% at 50% 0%,#3a2408 0%,#151518 70%);border:2px solid #5a3a12;border-radius:24px;padding:18px 16px;margin:12px 0}
+.kc-cap{font-weight:800;font-size:13px;color:#ffcf7a;text-transform:uppercase;letter-spacing:.05em}
+.kc-ring{width:96px;height:96px;margin:14px auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:32px;background:#1c1c20;box-shadow:0 0 0 4px #FF8A2A,0 0 0 8px rgba(255,138,42,.25),0 0 30px rgba(255,138,42,.45)}
+.kc-ring.empty{color:var(--mut);box-shadow:0 0 0 3px #3a3a42}
+.kc-nick{font-weight:900;font-size:24px}
+.kc-me{margin-top:12px;font-weight:800;color:#ffcf7a}
+.kingcard .btn{margin-top:14px}
 </style>
 </head>
 <body>
@@ -767,12 +775,19 @@ async function topScreen() {
       const m = MONTHS[new Date(Date.now() + 5 * 3600e3).getUTCMonth()];
       const row = (r) => `<div class="gi${r.me ? " me" : ""}">${medal(r.place, true)}<b style="flex:1">${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.wins} ${plural(r.wins, "победа", "победы", "побед")}</b></div>`;
       const left = d.mine ? d.prizes.min_wins - d.mine.wins : 0;
-      body = fseg +
-      `<div class="card"><div class="row"><b>👑 Король вызовов · ${m}</b>${d.test ? '<span class="st">Тест</span>' : ""}</div>
-       ${przLine(d.prizes.places)}<div class="sub" style="margin-top:8px">${d.format === "2v2" ? "Приз каждому в команде · " : ""}от ${d.prizes.min_wins} побед</div></div>
-       ${d.mine ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.wins} ${plural(d.mine.wins, "победа", "победы", "побед")}</b></div>${left > 0 ? `<div class="sub">До призов ещё ${left} ${plural(left, "победа", "победы", "побед")}</div>` : ""}</div>` : ""}
-       ${d.rows.length ? `<div class="glist">${d.rows.map(row).join("")}</div>` : empty("Пока никто не выиграл · будь первым", `<button class="lnk" onclick="go('fight')">Бросить вызов</button>`)}
-       <div class="sub foot">С одним соперником в зачёт 1 матч в день · итоги 1 числа в 12:00</div>`;
+      const k = d.rows[0];
+      const crown = k ? `<div class="kingcard" ${!k.me && d.format === "1v1" ? `onclick="newChallenge('${esc(k.name)}')"` : ""}>
+          <div class="kc-cap">👑 Король вызовов · ${m}</div>
+          <div class="kc-ring">${esc(k.name.slice(0, 2).toUpperCase())}</div>
+          <div class="kc-nick">${esc(k.name)}</div>
+          <div class="sub">${k.wins} ${plural(k.wins, "победа", "победы", "побед")} в вызовах ${d.format}</div>
+          ${k.me ? `<div class="kc-me">Это ты · держи трон</div>` : `<button class="btn sm" onclick="event.stopPropagation();newChallenge(${d.format === "1v1" ? `'${esc(k.name)}'` : ""})">Бросить вызов королю</button>`}
+        </div>`
+        : `<div class="kingcard"><div class="kc-cap">👑 Король вызовов · ${m}</div><div class="kc-ring empty">?</div><div class="kc-nick">Трон свободен</div><div class="sub">Выиграй вызов и стань королём</div><button class="btn sm" onclick="go('fight')">Бросить вызов</button></div>`;
+      body = fseg + crown +
+       `${d.mine && d.mine.place > 1 ? `<div class="card hl"><div class="row"><b>Ты #${d.mine.place}</b><b>${d.mine.wins} ${plural(d.mine.wins, "победа", "победы", "побед")}</b></div><div class="sub">До короля ${Math.max(1, k.wins - d.mine.wins + 1)} ${plural(Math.max(1, k.wins - d.mine.wins + 1), "победа", "победы", "побед")}</div></div>` : ""}
+       ${d.rows.length > 1 ? sec("Претенденты") + `<div class="glist">${d.rows.slice(1).map(row).join("")}</div>` : ""}
+       <div class="sub foot">Больше всех побед за месяц · с одним соперником 1 матч в день · новый король 1 числа</div>`;
     } else {
     // «Топ месяца» — все гости клуба, отдельная вкладка
     const mo = MONTHS[new Date(Date.now() + 5 * 3600e3).getUTCMonth()];
