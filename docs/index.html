@@ -139,6 +139,12 @@ input:focus,select:focus{border-color:var(--or)}
 .glist.form .gi.col b{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .back{min-height:44px}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:#0B0B0D;border:2px solid #26262b;border-radius:16px;padding:12px 6px;text-align:center;color:#fff;font-family:Montserrat,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tile b{font-weight:900;font-size:22px;line-height:1.1}.tile span{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.tile i{font-style:normal;font-size:11px;color:var(--mut);font-weight:600}
+.sblk{margin-top:14px}.sh{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}
+.kv.k3{grid-template-columns:repeat(3,1fr);margin-top:8px;padding-top:10px}
 </style>
 </head>
 <body>
@@ -309,16 +315,22 @@ function rankCard(p) {
   </div>`;
 }
 
-let gfmt = "1v1";
 function gameCard(p) {
   const r = Object.fromEntries((p.ratings || []).map((x) => [x.format, x]));
-  const x = r[gfmt] || { elo: 1000, games: 0, wins: 0 };
-  const wr = x.games ? Math.round((x.wins / x.games) * 100) + "%" : "—";
+  const e1 = (r["1v1"] || { elo: 1000 }).elo, e2 = (r["2v2"] || { elo: 1000 }).elo;
+  const x = state.stats, s = x?.stats, t = x?.top;
+  const v = (n) => (x ? n : "—");
+  const pct = (o) => (o && o.games ? Math.round((o.wins / o.games) * 100) + "%" : "—");
+  const blk = (title, o) => `<div class="sblk"><div class="sh">${title}</div><div class="kv k3">
+    <div><b>${v(o?.games ?? 0)}</b><span>сыграно</span></div><div><b>${v(o?.wins ?? 0)}</b><span>победы</span></div><div><b>${x ? pct(o) : "—"}</b><span>% побед</span></div></div></div>`;
   return `<div class="card" id="game">
-    <div class="segc">${["1v1", "2v2", "5v5"].map((f) => `<button class="${f === gfmt ? "on" : ""}" onclick="gfmt='${f}';$('#game').outerHTML=gameCard(state.player)">${f}</button>`).join("")}</div>
-    ${gfmt === "5v5" ? `<div class="elo"><b style="color:var(--mut)">скоро</b><span>Матчи 5v5 появятся позже</span></div>` : `<div class="elo"><b>${x.elo}</b><span>Elo ${gfmt}</span></div>`}
-    <div class="kv"><div><b>${x.games}</b><span>матчей</span></div><div><b>${wr}</b><span>побед</span></div><div><b>${x.best_streak || 0}</b><span>серия</span></div><div><b id="cups">${state.meExtra?.cup_wins ?? "—"}</b><span>кубков</span></div></div>
-    ${x.games ? "" : `<div class="sub" style="margin-top:10px">Сыграй матч ${gfmt} и рейтинг пойдёт вверх</div>`}
+    <div class="tiles">
+      <div class="tile"><b>${e1}</b><span>Elo 1v1</span><i>2v2 · ${e2}</i></div>
+      <button class="tile" onclick="go('top')"><b>${t?.place ? "#" + t.place : "—"}</b><span>Топ месяца</span><i>${t?.place ? "из " + t.players + " ›" : "играй и попадёшь ›"}</i></button>
+      <button class="tile" onclick="rt.view='prizes';go('top')"><b class="o">${x ? money(x.bonuses) : "—"}</b><span>бонусов</span><i>выиграно ›</i></button>
+    </div>
+    ${blk("Вызовы", s?.challenge)}
+    ${blk(`Кубки${s?.cup?.won ? ` <span class="badge">🏆 ${s.cup.won}</span>` : ""}`, s?.cup)}
   </div>`;
 }
 
@@ -360,14 +372,16 @@ function profileScreen() {
 
 async function loadMeExtra() {
   try {
-    const [pg, tl] = await Promise.all([api("player_get", { nick: state.player.nick }), api("team_list")]);
+    const st = fetch(API.replace("/api", "/stats"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "" }) })
+      .then((r) => r.json()).then((j) => { if (j.ok) state.stats = j; }).catch(() => {});
+    const [pg, tl] = await Promise.all([api("player_get", { nick: state.player.nick }), api("team_list"), st]);
     state.meExtra = pg.player;
     state.team2 = (tl.teams || []).find((x) => x.format === "2v2" && !x.invited) || null;
     state.team2inv = (tl.teams || []).filter((x) => x.format === "2v2" && x.invited);
   } catch (_) { state.meExtra = state.meExtra || { matches: [], cup_wins: 0 }; }
   if (state.tab !== "profile" || !$("#mlist")) return;
   $("#mlist").innerHTML = matchesBlock();
-  if ($("#cups")) $("#cups").textContent = state.meExtra.cup_wins ?? 0;
+  if ($("#game")) $("#game").outerHTML = gameCard(state.player);
   if ($("#tval")) $("#tval").innerHTML = state.team2 ? esc(state.team2.name) : state.team2inv?.length ? `<span class="badge">приглашение</span>` : "Нет";
 }
 
