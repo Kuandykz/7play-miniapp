@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       teams.length ? db.from("matches").select("kind, winner").eq("status", "confirmed").eq("presence_ok", true).or(inT) : Promise.resolve({ data: [] }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams) : Promise.resolve({ count: 0 }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams).eq("place", 1) : Promise.resolve({ count: 0 }),
-      db.from("prizes").select("amount, status").eq("player_id", me.id).eq("kind", "cup").in("status", ["pending", "sent"]),
+      db.from("prizes").select("amount, status").eq("player_id", me.id).in("kind", ["cup", "challenge_month"]).in("status", ["pending", "sent"]),
       db.rpc("leaderboard", { p_format: "1v1", p_division: null, p_limit: 1000 }),
     ]);
 

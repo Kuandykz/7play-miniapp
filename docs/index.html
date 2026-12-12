@@ -149,6 +149,7 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .sblk{margin:0}.sblk+.sblk{border-top:1px solid var(--line)}.srow .chev{transition:.2s}.sblk.open .srow .chev{transform:rotate(90deg)}
 .sdet{display:none;margin:0 14px 12px;padding-top:10px}.sblk.open .sdet{display:grid}
 .tiles.t2{grid-template-columns:1fr 1fr}.tiles.t2 .tile{padding:14px 8px;gap:4px}.tiles.t2 .tile b{font-size:28px}
+.sv{display:flex;flex-direction:column;align-items:center;min-width:52px}.sv b{font-size:18px;font-weight:900}.sv i{font-style:normal;font-size:11px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -331,20 +332,15 @@ function gameCard(p) {
   const x = state.stats, s = x?.stats, t = x?.elo_place;
   const v = (n) => (x ? n : "—");
   const pct = (o) => (o && o.games ? Math.round((o.wins / o.games) * 100) + "%" : "—");
-  // Свёрнутые строки: видна только позитивная цифра (победы), детали по нажатию
-  const blk = (key, title, o, extra = "") => {
-    const empty = !o || !o.games;
-    const right = !x ? "" : empty ? `<span class="o">${key === "cup" ? "Записаться" : "Бросить вызов"}</span>` : `<b>${o.wins} ${o.wins === 1 ? "победа" : o.wins > 1 && o.wins < 5 ? "победы" : "побед"}</b>`;
-    const act = empty ? `go('${key === "cup" ? "cup" : "fight"}')` : `this.parentNode.classList.toggle('open')`;
-    return `<div class="sblk"><button class="gi srow" onclick="${act}"><span style="flex:1;display:flex;align-items:center;gap:8px"><b>${title}</b>${extra}</span>${right}${empty ? "" : CHEV}</button>
-      ${empty ? "" : `<div class="sdet kv k3"><div><b>${o.games}</b><span>сыграно</span></div><div><b>${o.wins}</b><span>победы</span></div><div><b>${pct(o)}</b><span>% побед</span></div></div>`}</div>`;
-  };
+  // Строки статистики: игры и победы (без % — не демотивирует)
+  const blk = (title, o, extra = "") => `<div class="gi srow"><span style="flex:1;display:flex;align-items:center;gap:8px"><b>${title}</b>${extra}</span>
+    <span class="sv"><b>${v(o?.games ?? 0)}</b><i>игр</i></span><span class="sv"><b class="${o?.wins ? "o" : ""}">${v(o?.wins ?? 0)}</b><i>побед</i></span></div>`;
   return `<div class="card" id="game">
     <div class="tiles t2">
       <button class="tile" onclick="rt.view='elo';go('top')"><span>Рейтинг 7PLAY</span><b>${e1}</b><i>${t?.place ? "#" + t.place + " из " + t.players + " ›" : "сыграй матч ›"}</i></button>
-      <button class="tile" onclick="rt.view='prizes';go('top')"><span>Бонусы</span><b class="o">${x ? money(x.bonuses) : "—"}</b><i>выиграно в кубках ›</i></button>
+      <button class="tile" onclick="rt.view='prizes';go('top')"><span>Бонусы</span><b class="o">${x ? money(x.bonuses) : "—"}</b><i>выиграно за победы ›</i></button>
     </div>
-    <div class="glist" style="margin-top:12px">${blk("fight", "Вызовы", s?.challenge)}${blk("cup", "Кубки", s?.cup, s?.cup?.won ? `<span class="badge">🏆 ${s.cup.won}</span>` : "")}</div>
+    <div class="glist" style="margin-top:12px">${blk("Вызовы", s?.challenge)}${blk("Кубки", s?.cup, s?.cup?.won ? `<span class="badge">🏆 ${s.cup.won}</span>` : "")}</div>
   </div>`;
 }
 
