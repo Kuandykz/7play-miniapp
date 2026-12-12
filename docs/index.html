@@ -148,6 +148,7 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .card.king{border-color:#5a3a12;background:linear-gradient(135deg,#2a1a08,#151518)}
 .sblk{margin:0}.sblk+.sblk{border-top:1px solid var(--line)}.srow .chev{transition:.2s}.sblk.open .srow .chev{transform:rotate(90deg)}
 .sdet{display:none;margin:0 14px 12px;padding-top:10px}.sblk.open .sdet{display:grid}
+.tiles.t2{grid-template-columns:1fr 1fr}.tiles.t2 .tile{padding:14px 8px;gap:4px}.tiles.t2 .tile b{font-size:28px}
 </style>
 </head>
 <body>
@@ -339,10 +340,9 @@ function gameCard(p) {
       ${empty ? "" : `<div class="sdet kv k3"><div><b>${o.games}</b><span>сыграно</span></div><div><b>${o.wins}</b><span>победы</span></div><div><b>${pct(o)}</b><span>% побед</span></div></div>`}</div>`;
   };
   return `<div class="card" id="game">
-    <div class="tiles">
-      <div class="tile"><b>${e1}</b><span>Elo 1v1</span><i>2v2 · ${e2}</i></div>
-      <button class="tile" onclick="rt.view='elo';go('top')"><b>${t?.place ? "#" + t.place : "—"}</b><span>Рейтинг</span><i>${t?.place ? "из " + t.players + " ›" : "сыграй матч ›"}</i></button>
-      <button class="tile" onclick="rt.view='prizes';go('top')"><b class="o">${x ? money(x.bonuses) : "—"}</b><span>бонусов</span><i>за кубки ›</i></button>
+    <div class="tiles t2">
+      <button class="tile" onclick="rt.view='elo';go('top')"><span>Рейтинг 7PLAY</span><b>${e1}</b><i>${t?.place ? "#" + t.place + " из " + t.players + " ›" : "сыграй матч ›"}</i></button>
+      <button class="tile" onclick="rt.view='prizes';go('top')"><span>Бонусы</span><b class="o">${x ? money(x.bonuses) : "—"}</b><i>выиграно в кубках ›</i></button>
     </div>
     <div class="glist" style="margin-top:12px">${blk("fight", "Вызовы", s?.challenge)}${blk("cup", "Кубки", s?.cup, s?.cup?.won ? `<span class="badge">🏆 ${s.cup.won}</span>` : "")}</div>
   </div>`;
