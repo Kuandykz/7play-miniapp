@@ -1,7 +1,7 @@
-// Вызовы 1v1 / 2v2, команды 2v2, чат матча, результат и подтверждение.
+// Вызовы 1v1 / 2v2 / 5v5, команды 2v2 и 5v5, чат матча, результат и подтверждение.
 import { ApiError, db, DIV_ORDER, matchClub, Me, notify, staffFor } from "./shared.ts";
 
-const FORMATS = ["1v1", "2v2"]; // 5v5 — этап 2
+const FORMATS = ["1v1", "2v2", "5v5"];
 const FASTCUP_RE = /^https:\/\/([a-z0-9-]+\.)*fastcup\.net\/\S+$/i;
 const TEAM_SIZE: Record<string, number> = { "1v1": 1, "2v2": 2, "5v5": 5 };
 
@@ -42,7 +42,7 @@ async function myTeam(me: Me, format: string): Promise<Team> {
     const t = await team(r.id);
     if (full(t)) return t;
   }
-  throw new ApiError("no_team", `Для ${format} нужна своя полная команда — создай её в профиле и пригласи напарника`);
+  throw new ApiError("no_team", `Для ${format} нужна своя полная команда — создай её в профиле: Команды ${format}`);
 }
 async function playerByNick(nick: string) {
   const { data } = await db.from("players").select("id, nick, division").eq("nick", nick.trim()).maybeSingle();
@@ -112,7 +112,7 @@ export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) =
     return { players: data ?? [] };
   },
 
-  // ---------- команды 2v2 ----------
+  // ---------- команды 2v2 и 5v5 ----------
   async team_list(me) {
     const { data } = await db.from("team_members").select("team_id, accepted, teams!inner(solo)").eq("player_id", me.id).eq("teams.solo", false);
     const ts = await teams((data ?? []).map((r: any) => r.team_id));
@@ -125,9 +125,10 @@ export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) =
   async team_create(me, b) {
     const name = String(b.name ?? "").trim();
     if (!/^[A-Za-zА-Яа-яЁё0-9_ .\-]{3,20}$/.test(name)) throw new ApiError("bad_name", "Название: 3–20 символов");
-    const { count } = await db.from("teams").select("id", { count: "exact", head: true }).eq("captain_id", me.id).eq("format", "2v2").eq("solo", false);
-    if ((count ?? 0) >= 1) throw new ApiError("has_team", "У тебя уже есть команда 2v2");
-    const { data: t, error } = await db.from("teams").insert({ format: "2v2", name, captain_id: me.id }).select("id").single();
+    const format = b.format === "5v5" ? "5v5" : "2v2";
+    const { count } = await db.from("teams").select("id", { count: "exact", head: true }).eq("captain_id", me.id).eq("format", format).eq("solo", false);
+    if ((count ?? 0) >= 1) throw new ApiError("has_team", `У тебя уже есть команда ${format}`);
+    const { data: t, error } = await db.from("teams").insert({ format, name, captain_id: me.id }).select("id").single();
     if (error) throw error;
     await db.from("team_members").insert({ team_id: t.id, player_id: me.id, accepted: true });
     return matchActions.team_list(me, {});
@@ -169,7 +170,7 @@ export const matchActions: Record<string, (me: Me, b: Record<string, unknown>) =
   // ---------- вызовы ----------
   async challenge_create(me, b) {
     const format = String(b.format ?? "1v1");
-    if (!FORMATS.includes(format)) throw new ApiError("bad_format", "Сейчас доступны 1v1 и 2v2");
+    if (!FORMATS.includes(format)) throw new ApiError("bad_format", "Формат: 1v1, 2v2 или 5v5");
     const mine = await myTeam(me, format);
     await needFastcup(memberIds(mine));
     let when: string | null = null;

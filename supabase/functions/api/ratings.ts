@@ -8,7 +8,7 @@ const localMonth = () => {
 
 export const ratingActions: Record<string, (me: Me, b: Record<string, unknown>) => Promise<unknown>> = {
   async leaderboard(me, b) {
-    const format = ["1v1", "2v2"].includes(String(b.format)) ? String(b.format) : "1v1";
+    const format = ["1v1", "2v2", "5v5"].includes(String(b.format)) ? String(b.format) : "1v1";
     const division = ["start", "mid", "pro"].includes(String(b.division)) ? String(b.division) : null;
     const { data } = await db.rpc("leaderboard", { p_format: format, p_division: division, p_limit: 1000 });
     const all = (data ?? []) as any[];
