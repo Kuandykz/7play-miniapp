@@ -196,7 +196,9 @@ const GROUP = "https://t.me/+_SGH-z7SO8BjZWUy"; // общий чат «7PLAY К�
 function openGroup() { tg?.openTelegramLink ? tg.openTelegramLink(GROUP) : window.open(GROUP); }
 const BOOKING = { auel: "https://booking.langame.ru/beq9AedN", sul: "https://booking.langame.ru/16Xp6R9L" };
 function openLink(u) { tg?.openLink ? tg.openLink(u) : window.open(u); }
-function bookBtn(cls = "btn ghost sm") { const c = state.player?.club_id || "auel"; return `<button class="${cls}" onclick="openLink(BOOKING['${c}'])">Забронировать ПК · ${CLUBS[c].split(" ")[0]}</button>`; }
+function bookBtn(cls = "btn ghost sm", src = "") { const c = state.player?.club_id || "auel"; return `<button class="${cls}" onclick="book('${c}','${src || state.tab}')">Забронировать ПК · ${CLUBS[c].split(" ")[0]}</button>`; }
+// Бронь: учёт нажатия (не ждём ответа) и переход в Langame
+function book(c, src) { try { statsApi({ action: "book_click", club: c, src }).catch(() => {}); } catch (_) {} openLink(BOOKING[c]); }
 const DIV = { start: "Бот", mid: "Тиммейт", pro: "Клатчер" };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -624,7 +626,7 @@ function renderMatch(m, messages) {
      <div class="gi"><b style="flex:1">${esc(m.b.name)}</b><input id="sb" inputmode="numeric" placeholder="9" style="max-width:70px;text-align:center"></div>
      <div class="gi col"><b>Ссылка на матч FASTCUP</b><input id="murl" placeholder="https://cs2.fastcup.net/matches/…"></div></div>
      <button class="btn sm" onclick="act('match_report',{score_a:+$('#sa').value,score_b:+$('#sb').value,url:$('#murl').value.trim()})">Сообщить результат</button>` : ""}
-  ${["pending", "accepted", "open"].includes(m.status) && m.my_side ? bookBtn("btn ghost sm") : ""}
+  ${["pending", "accepted", "open"].includes(m.status) && m.my_side ? bookBtn("btn ghost sm", "match") : ""}
   ${m.cup && m.status === "accepted" && !can.report && m.my_side ? `<div class="sub foot">Результат можно сообщить за 10 минут до начала · без сессии в клубе через 15 минут техпоражение</div>` : ""}
   ${can.confirm ? `<div class="two"><button class="btn" onclick="act('match_confirm')">Подтвердить</button><button class="btn ghost" onclick="dispute()">Оспорить</button></div>` : ""}
   </div>

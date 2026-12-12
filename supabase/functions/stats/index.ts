@@ -62,6 +62,13 @@ Deno.serve(async (req) => {
     const teams = (tm ?? []).map((r) => r.team_id as string);
     const inT = `team_a.in.(${teams.join(",")}),team_b.in.(${teams.join(",")})`;
 
+    // Нажатие «Забронировать ПК» (учёт для цели по онлайн-броням)
+    if (body.action === "book_click") {
+      const club = body.club === "sul" ? "sul" : "auel";
+      await db.from("booking_clicks").insert({ player_id: me.id, club_id: club, src: String(body.src ?? "").slice(0, 20) || null });
+      return json({ ok: true });
+    }
+
     // «Топ месяца» по всем гостям клуба (имя — ник из приложения или последние 4 цифры номера)
     if (body.action === "top_all") {
       const club = body.club === "sul" ? "sul" : body.club === "auel" ? "auel" : me.club_id;
