@@ -265,6 +265,8 @@ const SETUP = (p) => [
 ];
 const CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+// Уровни кэшбэка = settings.club_ranks (сервер отдаёт ladder; это запасной список)
+const LADDER = [["Bronze",6,3],["Silver",12,5],["Gold",25,7],["Platinum",40,10],["Diamond",60,12],["Master",90,15],["Legend",130,20]].map(([name,hours,cashback]) => ({ name, hours, cashback }));
 const hh = (x) => String(x ?? 0).replace(".", ",");
 
 function setupCard(p) {
@@ -286,7 +288,7 @@ function ring(pct) {
 }
 
 function rankCard(p) {
-  const c = p.club, lad = p.ladder || [];
+  const c = p.club, lad = p.ladder || LADDER;
   if (!p.phone_linked) return `<div class="card hero"><div class="sub">Кэшбэк до <b class="o">${lad.at(-1)?.cashback || 20}%</b> за часы в клубе. Привяжи номер — и здесь появится твой уровень.</div></div>`;
   if (!c) return `<div class="card hero"><b>Номер не найден в Langame</b><div class="sub" style="margin-top:6px">Попроси админа проверить номер в твоём аккаунте Langame — он должен совпадать с Telegram. После исправления всё подтянется само за 10 минут.</div>
     <button class="btn ghost sm" onclick="recheck()">Проверить снова</button></div>`;

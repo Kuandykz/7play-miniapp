@@ -81,7 +81,7 @@ async function profile(playerId: string) {
   const { data: ratings } = await db.from("ratings").select("format, elo, games, wins, streak, best_streak").eq("player_id", playerId);
   const { phone, langame, ...pub } = p as Record<string, unknown>;
   const linked = Object.keys((langame as object) ?? {}).length > 0;
-  return { ...pub, phone_linked: !!phone, langame_linked: linked, ratings: ratings ?? [], ladder: await ranks(), club: linked ? await clubStatus(playerId) : null };
+  return { ...pub, phone_linked: !!phone, langame_linked: linked, ratings: ratings ?? [], club: linked ? await clubStatus(playerId) : null };
 }
 
 // ---------- Ранг клуба: уровни кэшбэка по часам за месяц, уровень держится ещё месяц ----------
