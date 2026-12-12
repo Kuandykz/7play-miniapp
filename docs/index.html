@@ -316,7 +316,7 @@ function gameCard(p) {
   const wr = x.games ? Math.round((x.wins / x.games) * 100) + "%" : "—";
   return `<div class="card" id="game">
     <div class="segc">${["1v1", "2v2", "5v5"].map((f) => `<button class="${f === gfmt ? "on" : ""}" onclick="gfmt='${f}';$('#game').outerHTML=gameCard(state.player)">${f}</button>`).join("")}</div>
-    <div class="elo"><b>${x.elo}</b><span>Elo ${gfmt}</span></div>
+    ${gfmt === "5v5" ? `<div class="elo"><b style="color:var(--mut)">скоро</b><span>Матчи 5v5 появятся позже</span></div>` : `<div class="elo"><b>${x.elo}</b><span>Elo ${gfmt}</span></div>`}
     <div class="kv"><div><b>${x.games}</b><span>матчей</span></div><div><b>${wr}</b><span>побед</span></div><div><b>${x.best_streak || 0}</b><span>серия</span></div><div><b id="cups">${state.meExtra?.cup_wins ?? "—"}</b><span>кубков</span></div></div>
     ${x.games ? "" : `<div class="sub" style="margin-top:10px">Сыграй матч ${gfmt} и рейтинг пойдёт вверх</div>`}
   </div>`;
@@ -350,7 +350,7 @@ function profileScreen() {
   <div id="mlist">${matchesBlock()}</div>
   <h3 class="sec">Аккаунт</h3>
   <div class="glist">
-    <button class="gi" onclick="teamScreen()"><span class="gic" style="background:#FF5A00">2v2</span><b style="flex:1">Команда 2v2</b><span class="sub" id="tval">${team === undefined ? "" : team ? esc(team.name) : "Нет"}</span>${CHEV}</button>
+    <button class="gi" onclick="teamScreen()"><span class="gic" style="background:#FF5A00">2v2</span><b style="flex:1">Команды</b><span class="sub" id="tval">${team === undefined ? "" : team ? esc(team.name) : "Нет"}</span>${CHEV}</button>
     <button class="gi" onclick="editScreen()"><span class="gic" style="background:#3a3a42">✎</span><b style="flex:1">Анкета</b><span class="sub">${p.fastcup_url ? "FASTCUP ✓" : "нет FASTCUP"}</span>${CHEV}</button>
     <label class="gi"><span class="gic" style="background:#2b6cff">🔔</span><b style="flex:1">Новые кубки и вызовы</b><input type="checkbox" class="sw" ${p.notify_nonurgent ? "checked" : ""} onchange="setNotify(this.checked)"></label>
   </div>
@@ -392,7 +392,8 @@ function backHome() {
 }
 
 function teamScreen() {
-  subScreen("Команда 2v2", `<p class="sub">Команда из двух игроков для вызовов и кубков 2v2</p><div id="teams"><div class="glist"><div class="gi sk"></div></div></div>`);
+  subScreen("Команды", `<h3 class="sec">2v2</h3><div id="teams"><div class="glist"><div class="gi sk"></div></div></div>
+  <h3 class="sec">5v5</h3><div class="glist"><div class="gi"><span class="sub" style="flex:1">Команды 5v5 и кубки на 10 игроков</span><span class="st">скоро</span></div></div>`);
   teamsBlock();
 }
 
