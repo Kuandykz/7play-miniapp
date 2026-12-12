@@ -1,4 +1,4 @@
-// Статистика игрока для профиля: вызовы и кубки отдельно, место в «Топе месяца», выигранные бонусы.
+// Статистика соревнований для профиля: вызовы и кубки отдельно, место в рейтинге Elo 1v1, бонусы за кубки.
 // Отдельная маленькая функция, чтобы не трогать основной api.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -40,15 +40,12 @@ Deno.serve(async (req) => {
     const teams = (tm ?? []).map((r) => r.team_id as string);
     const inT = `team_a.in.(${teams.join(",")}),team_b.in.(${teams.join(",")})`;
 
-    const d = new Date(Date.now() + 5 * 3600e3);
-    const month = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
-
     const [ms, cupsPlayed, cupWins, prizes, top] = await Promise.all([
       teams.length ? db.from("matches").select("kind, winner").eq("status", "confirmed").eq("presence_ok", true).or(inT) : Promise.resolve({ data: [] }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams) : Promise.resolve({ count: 0 }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams).eq("place", 1) : Promise.resolve({ count: 0 }),
-      db.from("prizes").select("amount, status").eq("player_id", me.id).in("status", ["pending", "sent"]),
-      db.rpc("top_month", { p_club: me.club_id, p_month: month }),
+      db.from("prizes").select("amount, status").eq("player_id", me.id).eq("kind", "cup").in("status", ["pending", "sent"]),
+      db.rpc("leaderboard", { p_format: "1v1", p_division: null, p_limit: 1000 }),
     ]);
 
     const s = { challenge: { games: 0, wins: 0 }, cup: { games: 0, wins: 0, played: cupsPlayed.count ?? 0, won: cupWins.count ?? 0 } };
@@ -61,7 +58,7 @@ Deno.serve(async (req) => {
     const i = rows.findIndex((r) => r.player_id === me.id);
     return json({
       ok: true, stats: s,
-      top: { club: me.club_id, place: i >= 0 ? i + 1 : null, players: rows.length },
+      elo_place: { place: i >= 0 ? i + 1 : null, players: rows.length },
       bonuses: ((prizes.data ?? []) as { amount: number }[]).reduce((a, p) => a + Number(p.amount || 0), 0),
     });
   } catch (e) {

@@ -318,7 +318,7 @@ function rankCard(p) {
 function gameCard(p) {
   const r = Object.fromEntries((p.ratings || []).map((x) => [x.format, x]));
   const e1 = (r["1v1"] || { elo: 1000 }).elo, e2 = (r["2v2"] || { elo: 1000 }).elo;
-  const x = state.stats, s = x?.stats, t = x?.top;
+  const x = state.stats, s = x?.stats, t = x?.elo_place;
   const v = (n) => (x ? n : "—");
   const pct = (o) => (o && o.games ? Math.round((o.wins / o.games) * 100) + "%" : "—");
   const blk = (title, o) => `<div class="sblk"><div class="sh">${title}</div><div class="kv k3">
@@ -326,8 +326,8 @@ function gameCard(p) {
   return `<div class="card" id="game">
     <div class="tiles">
       <div class="tile"><b>${e1}</b><span>Elo 1v1</span><i>2v2 · ${e2}</i></div>
-      <button class="tile" onclick="go('top')"><b>${t?.place ? "#" + t.place : "—"}</b><span>Топ месяца</span><i>${t?.place ? "из " + t.players + " ›" : "играй и попадёшь ›"}</i></button>
-      <button class="tile" onclick="rt.view='prizes';go('top')"><b class="o">${x ? money(x.bonuses) : "—"}</b><span>бонусов</span><i>выиграно ›</i></button>
+      <button class="tile" onclick="rt.view='elo';go('top')"><b>${t?.place ? "#" + t.place : "—"}</b><span>Рейтинг</span><i>${t?.place ? "из " + t.players + " ›" : "сыграй матч ›"}</i></button>
+      <button class="tile" onclick="rt.view='prizes';go('top')"><b class="o">${x ? money(x.bonuses) : "—"}</b><span>бонусов</span><i>за кубки ›</i></button>
     </div>
     ${blk("Вызовы", s?.challenge)}
     ${blk(`Кубки${s?.cup?.won ? ` <span class="badge">🏆 ${s.cup.won}</span>` : ""}`, s?.cup)}
