@@ -143,9 +143,11 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tile{background:#0B0B0D;border:2px solid #26262b;border-radius:16px;padding:12px 6px;text-align:center;color:#fff;font-family:Montserrat,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px}
 .tile b{font-weight:900;font-size:22px;line-height:1.1}.tile span{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.tile i{font-style:normal;font-size:11px;color:var(--mut);font-weight:600}
-.sblk{margin-top:14px}.sh{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}
+.sh{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}
 .kv.k3{grid-template-columns:repeat(3,1fr);margin-top:8px;padding-top:10px}
 .card.king{border-color:#5a3a12;background:linear-gradient(135deg,#2a1a08,#151518)}
+.sblk{margin:0}.sblk+.sblk{border-top:1px solid var(--line)}.srow .chev{transition:.2s}.sblk.open .srow .chev{transform:rotate(90deg)}
+.sdet{display:none;margin:0 14px 12px;padding-top:10px}.sblk.open .sdet{display:grid}
 </style>
 </head>
 <body>
@@ -328,16 +330,21 @@ function gameCard(p) {
   const x = state.stats, s = x?.stats, t = x?.elo_place;
   const v = (n) => (x ? n : "—");
   const pct = (o) => (o && o.games ? Math.round((o.wins / o.games) * 100) + "%" : "—");
-  const blk = (title, o) => `<div class="sblk"><div class="sh">${title}</div><div class="kv k3">
-    <div><b>${v(o?.games ?? 0)}</b><span>сыграно</span></div><div><b>${v(o?.wins ?? 0)}</b><span>победы</span></div><div><b>${x ? pct(o) : "—"}</b><span>% побед</span></div></div></div>`;
+  // Свёрнутые строки: видна только позитивная цифра (победы), детали по нажатию
+  const blk = (key, title, o, extra = "") => {
+    const empty = !o || !o.games;
+    const right = !x ? "" : empty ? `<span class="o">${key === "cup" ? "Записаться" : "Бросить вызов"}</span>` : `<b>${o.wins} ${o.wins === 1 ? "победа" : o.wins > 1 && o.wins < 5 ? "победы" : "побед"}</b>`;
+    const act = empty ? `go('${key === "cup" ? "cup" : "fight"}')` : `this.parentNode.classList.toggle('open')`;
+    return `<div class="sblk"><button class="gi srow" onclick="${act}"><span style="flex:1;display:flex;align-items:center;gap:8px"><b>${title}</b>${extra}</span>${right}${empty ? "" : CHEV}</button>
+      ${empty ? "" : `<div class="sdet kv k3"><div><b>${o.games}</b><span>сыграно</span></div><div><b>${o.wins}</b><span>победы</span></div><div><b>${pct(o)}</b><span>% побед</span></div></div>`}</div>`;
+  };
   return `<div class="card" id="game">
     <div class="tiles">
       <div class="tile"><b>${e1}</b><span>Elo 1v1</span><i>2v2 · ${e2}</i></div>
       <button class="tile" onclick="rt.view='elo';go('top')"><b>${t?.place ? "#" + t.place : "—"}</b><span>Рейтинг</span><i>${t?.place ? "из " + t.players + " ›" : "сыграй матч ›"}</i></button>
       <button class="tile" onclick="rt.view='prizes';go('top')"><b class="o">${x ? money(x.bonuses) : "—"}</b><span>бонусов</span><i>за кубки ›</i></button>
     </div>
-    ${blk("Вызовы", s?.challenge)}
-    ${blk(`Кубки${s?.cup?.won ? ` <span class="badge">🏆 ${s.cup.won}</span>` : ""}`, s?.cup)}
+    <div class="glist" style="margin-top:12px">${blk("fight", "Вызовы", s?.challenge)}${blk("cup", "Кубки", s?.cup, s?.cup?.won ? `<span class="badge">🏆 ${s.cup.won}</span>` : "")}</div>
   </div>`;
 }
 
@@ -369,7 +376,7 @@ function profileScreen() {
   <div id="mlist">${matchesBlock()}</div>
   <h3 class="sec">Аккаунт</h3>
   <div class="glist">
-    <button class="gi" onclick="teamScreen()"><span class="gic" style="background:#FF5A00">2v2</span><b style="flex:1">Команды</b><span class="sub" id="tval">${team === undefined ? "" : team ? esc(team.name) : "Нет"}</span>${CHEV}</button>
+    <button class="gi" onclick="teamScreen()"><span class="gic" style="background:#FF5A00"><svg viewBox="0 0 24 24" width="18" height="18" fill="#fff"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5zm12.6 0c0-1.9-.7-3.5-1.9-4.6.8-.4 1.8-.6 2.8-.6 2.9 0 5.5 1.9 5.5 5.2z"/></svg></span><b style="flex:1">Команды</b><span class="sub" id="tval">${team === undefined ? "" : team ? esc(team.name) : "Нет"}</span>${CHEV}</button>
     <button class="gi" onclick="editScreen()"><span class="gic" style="background:#3a3a42">✎</span><b style="flex:1">Анкета</b><span class="sub">${p.fastcup_url ? "FASTCUP ✓" : "нет FASTCUP"}</span>${CHEV}</button>
     <label class="gi"><span class="gic" style="background:#2b6cff">🔔</span><b style="flex:1">Новые кубки и вызовы</b><input type="checkbox" class="sw" ${p.notify_nonurgent ? "checked" : ""} onchange="setNotify(this.checked)"></label>
   </div>
