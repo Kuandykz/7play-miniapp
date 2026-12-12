@@ -121,11 +121,20 @@ async function resumable(c: Club, kind: string, restMs: number, fetchPage: (p: n
   return n;
 }
 
+// ФИО гостя из Langame (для «Топа месяца»: показываем «Имя Ф.»)
+function guestName(g: any): string | null {
+  const fio = g.fio ?? g.full_name ?? g.fullname ?? [g.surname ?? g.last_name ?? g.lastname, g.name ?? g.first_name ?? g.firstname, g.patronymic ?? g.middle_name].filter(Boolean).join(" ");
+  const v = String(fio ?? "").trim();
+  return v ? v.slice(0, 80) : null;
+}
+let keysLogged = false;
 async function saveGuests(c: Club, rows: any[]) {
+  if (!keysLogged && rows[0]) { keysLogged = true; console.log("guest keys:", Object.keys(rows[0]).join(",")); }
   const out = rows
     .filter((g) => Number(g.guest_id ?? g.id))
     .map((g) => ({
       club_id: c.id, guest_id: Number(g.guest_id ?? g.id), phone: phone(g.phone),
+      name: guestName(g),
       date_insert: ts(g.date_insert), synced_at: new Date().toISOString(),
     }));
   for (let i = 0; i < out.length; i += 500) {

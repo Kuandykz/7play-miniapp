@@ -22,6 +22,16 @@ async function tgId(raw: string): Promise<number | null> {
   try { return JSON.parse(p.get("user") || "{}").id ?? null; } catch { return null; }
 }
 
+// «Имя Ф.» из ФИО Langame (фамилия обычно первой); мусорные слова отбрасываем
+const BAD = /^(заполнить|заполни|гость|клиент|игрок|user|guest|test|тест|нет|имя|фамилия)$/i;
+function shortName(fio: string | null): string {
+  const w = String(fio ?? "").split(/\s+/).filter((x) => /^[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі-]{2,}$/.test(x) && !BAD.test(x));
+  if (!w.length) return "";
+  if (w.length > 1 && /(ов|ев|ин|ова|ева|ина|ұлы|қызы|uly|kyzy)$/i.test(w[0])) [w[0], w[1]] = [w[1], w[0]];
+  const cap = (x: string) => x[0].toUpperCase() + x.slice(1).toLowerCase();
+  return (cap(w[0]) + (w[1] ? " " + w[1][0].toUpperCase() + "." : "")).slice(0, 16);
+}
+
 const ORIGIN = "https://kuandykz.github.io";
 const H = { "Access-Control-Allow-Origin": ORIGIN, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "content-type": "application/json" };
 const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: H });
@@ -47,8 +57,12 @@ Deno.serve(async (req) => {
         db.rpc("top_month_all", { p_club: club }),
         db.from("settings").select("key, value").in("key", ["top_month_prizes", "test_mode"]),
       ]);
-      const all = ((rows ?? []) as { place: number; hours: number; player_id: string | null; nick: string | null; phone4: string }[])
-        .map((r) => ({ place: r.place, hours: Number(r.hours), name: r.nick || (r.phone4 ? `Гость ••${r.phone4}` : "Гость"), app: !!r.player_id, me: r.player_id === me.id }));
+      const all = ((rows ?? []) as { place: number; hours: number; player_id: string | null; nick: string | null; phone4: string; fio: string | null }[])
+        .map((r) => {
+          const nm = shortName(r.fio);
+          const name = r.nick || [nm || "Гость", r.phone4 ? `••${r.phone4}` : ""].filter(Boolean).join(" ");
+          return { place: r.place, hours: Number(r.hours), name, app: !!r.player_id, me: r.player_id === me.id };
+        });
       const mine = all.find((r) => r.me) ?? null;
       const third = all[2]?.hours ?? 0;
       return json({
