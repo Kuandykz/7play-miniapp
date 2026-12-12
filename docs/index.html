@@ -99,6 +99,7 @@ input:focus,select:focus{border-color:var(--or)}
 .card.setup{border-color:#3a2a1f}
 .setup .ttl{font-size:16px}.bar{height:6px;background:#0B0B0D;border-radius:9px;margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--or2))}
 .step{display:flex;gap:12px;align-items:flex-start;padding:9px 0;font-size:15px}.step .sub{font-size:13px;margin-top:2px}
+.hero .sub,.card .foot{font-size:13px}
 .step .dot{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:2px solid #3a3a42;display:flex;align-items:center;justify-content:center;margin-top:1px}
 .step.ok .dot{background:var(--ok);border-color:var(--ok);color:#0E0E10}.step.ok b{color:var(--mut);text-decoration:line-through}
 .step.cur .dot{border-color:var(--or)}
@@ -259,9 +260,9 @@ function onboarding() {
 // ---------- Профиль ----------
 // Схема как в iOS: шапка → «Завершите настройку» → главная карточка (ранг клуба) → игра → матчи → сгруппированный список настроек.
 const SETUP = (p) => [
-  { ok: p.phone_linked, t: "Привяжи номер", d: "Тот же, что в Langame — для часов, кэшбэка и засчёта матчей", b: `<button class="btn sm" id="phone">Поделиться номером</button>` },
-  { ok: !!p.fastcup_url, t: "Добавь FASTCUP", d: "Матчи играем на FASTCUP. Регистрация через Steam — 2 минуты", b: `<div class="two"><button class="btn ghost sm" onclick="openLink('https://cs2.fastcup.net')">Регистрация</button><button class="btn sm" onclick="editScreen()">Вставить ссылку</button></div>` },
-  { ok: ((p.ratings || []).find((x) => x.format === "1v1")?.games || 0) > 0, t: "Сыграй первый матч", d: "Брось вызов тому, кто сейчас в клубе", b: `<button class="btn sm" onclick="go('fight')">К вызовам</button>` },
+  { ok: p.phone_linked, t: "Привяжи номер", d: "Тот же номер что в Langame", b: `<button class="btn sm" id="phone">Поделиться номером</button>` },
+  { ok: !!p.fastcup_url, t: "Добавь FASTCUP", d: "Вход через Steam · 2 минуты", b: `<div class="two"><button class="btn ghost sm" onclick="openLink('https://cs2.fastcup.net')">Регистрация</button><button class="btn sm" onclick="editScreen()">Вставить ссылку</button></div>` },
+  { ok: ((p.ratings || []).find((x) => x.format === "1v1")?.games || 0) > 0, t: "Сыграй первый матч", d: "Брось вызов тому кто в клубе", b: `<button class="btn sm" onclick="go('fight')">К вызовам</button>` },
 ];
 const CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
@@ -289,7 +290,7 @@ function ring(pct) {
 
 function rankCard(p) {
   const c = p.club, lad = p.ladder || LADDER;
-  if (!p.phone_linked) return `<div class="card hero"><div class="sub">Кэшбэк до <b class="o">${lad.at(-1)?.cashback || 20}%</b> за часы в клубе. Привяжи номер — и здесь появится твой уровень.</div></div>`;
+  if (!p.phone_linked) return `<div class="card hero"><div class="sub">Кэшбэк до <b class="o">${lad.at(-1)?.cashback || 20}%</b> за часы в клубе<br>Привяжи номер и увидишь свой уровень</div></div>`;
   if (!c) return `<div class="card hero"><b>Номер не найден в Langame</b><div class="sub" style="margin-top:6px">Попроси админа проверить номер в твоём аккаунте Langame — он должен совпадать с Telegram. После исправления всё подтянется само за 10 минут.</div>
     <button class="btn ghost sm" onclick="recheck()">Проверить снова</button></div>`;
   const pct = c.next ? Math.min(100, Math.round((c.hours_month / c.next.hours) * 100)) : 100;
@@ -301,9 +302,9 @@ function rankCard(p) {
         <div class="big">${esc(cur || "Без уровня")}</div>
         <div class="sub">${c.rank ? `Кэшбэк <b style="color:#fff">${c.rank.cashback}%</b>` : "Кэшбэк с 6 часов в месяц"}${c.rank_held_from_prev ? " · держится с прошлого месяца" : ""}</div>
       </div></div>
-    <div class="nextl">${c.next ? `Ещё <b>${hh(c.next.left)} ч</b> до ${esc(c.next.name)} — кэшбэк <b class="o">${c.next.cashback}%</b>` : "Максимальный уровень — кэшбэк максимальный 🔥"}</div>
+    <div class="nextl">${c.next ? `Ещё <b>${hh(c.next.left)} ч</b> до ${esc(c.next.name)} · кэшбэк <b class="o">${c.next.cashback}%</b>` : "Максимальный уровень 🔥"}</div>
     ${lad.length ? `<div class="ladder">${lad.map((r) => `<span class="${r.name === cur ? "on" : c.hours_month >= r.hours ? "past" : ""}"><b>${r.cashback}%</b>${esc(r.name)}<i>${r.hours} ч</i></span>`).join("")}</div>` : ""}
-    <div class="sub" style="margin-top:8px;font-size:12px">${c.hours_month > 0 && c.rank_club && c.rank_club !== p.club_id ? `Считаем по ${c.rank_club === "sul" ? "Сулейменова" : "Ауельбекова"} — там у тебя больше часов. ` : ""}Кэшбэк в каждом клубе свой, уровень держится ещё месяц.</div>
+    <div class="sub" style="margin-top:8px;font-size:13px">${c.hours_month > 0 && c.rank_club && c.rank_club !== p.club_id ? `Считаем по ${c.rank_club === "sul" ? "Сулейменова" : "Ауельбекова"} · ` : ""}Свой кэшбэк в каждом клубе · уровень держится месяц</div>
     ${bookBtn("btn sm")}
   </div>`;
 }
@@ -317,7 +318,7 @@ function gameCard(p) {
     <div class="segc">${["1v1", "2v2", "5v5"].map((f) => `<button class="${f === gfmt ? "on" : ""}" onclick="gfmt='${f}';$('#game').outerHTML=gameCard(state.player)">${f}</button>`).join("")}</div>
     <div class="elo"><b>${x.elo}</b><span>Elo ${gfmt}</span></div>
     <div class="kv"><div><b>${x.games}</b><span>матчей</span></div><div><b>${wr}</b><span>побед</span></div><div><b>${x.best_streak || 0}</b><span>серия</span></div><div><b id="cups">${state.meExtra?.cup_wins ?? "—"}</b><span>кубков</span></div></div>
-    ${x.games ? "" : `<div class="sub" style="margin-top:10px">Сыграй матч ${gfmt} — рейтинг начнёт меняться.</div>`}
+    ${x.games ? "" : `<div class="sub" style="margin-top:10px">Сыграй матч ${gfmt} и рейтинг пойдёт вверх</div>`}
   </div>`;
 }
 
@@ -353,7 +354,7 @@ function profileScreen() {
     <button class="gi" onclick="editScreen()"><span class="gic" style="background:#3a3a42">✎</span><b style="flex:1">Анкета</b><span class="sub">${p.fastcup_url ? "FASTCUP ✓" : "нет FASTCUP"}</span>${CHEV}</button>
     <label class="gi"><span class="gic" style="background:#2b6cff">🔔</span><b style="flex:1">Новые кубки и вызовы</b><input type="checkbox" class="sw" ${p.notify_nonurgent ? "checked" : ""} onchange="setNotify(this.checked)"></label>
   </div>
-  <div class="sub" style="font-size:12px;margin:6px 4px 0">Важное (вызов тебе, твой матч, приз) приходит всегда.</div>
+  <div class="sub" style="font-size:13px;margin:6px 4px 0">Вызовы тебе · твои матчи · призы приходят всегда</div>
   <div id="staffEntry"></div>`;
 }
 
@@ -391,7 +392,7 @@ function backHome() {
 }
 
 function teamScreen() {
-  subScreen("Команда 2v2", `<p class="sub">Для вызовов и кубков 2v2 нужна команда из двух игроков. Elo 2v2 общий у команды.</p><div id="teams"><div class="glist"><div class="gi sk"></div></div></div>`);
+  subScreen("Команда 2v2", `<p class="sub">Команда из двух игроков для вызовов и кубков 2v2</p><div id="teams"><div class="glist"><div class="gi sk"></div></div></div>`);
   teamsBlock();
 }
 
@@ -408,13 +409,13 @@ function editScreen() {
     <div class="gi col"><b>FASTCUP</b><input id="fastcup" inputmode="url" placeholder="https://cs2.fastcup.net/id…" value="${esc(p.fastcup_url || "")}"></div>
     <div class="gi col"><b>Steam</b><input id="steam" inputmode="url" placeholder="https://steamcommunity.com/id/…" value="${esc(p.steam_url || "")}"></div>
   </div>
-  <div class="sub" style="font-size:12px;margin:6px 4px 0">FASTCUP обязателен для вызовов и кубков. <a href="#" onclick="openLink('https://cs2.fastcup.net');return false" class="o">Зарегистрироваться</a></div>
+  <div class="sub" style="font-size:13px;margin:6px 4px 0">Нужен для вызовов и кубков · <a href="#" onclick="openLink('https://cs2.fastcup.net');return false" class="o">Зарегистрироваться</a></div>
   <h3 class="sec">Уровень игры</h3>
   <div class="glist form">
     <div class="gi"><b>CS2 Premier</b><input id="premier" inputmode="numeric" placeholder="нет" value="${p.premier ?? ""}"></div>
     <div class="gi"><b>FACEIT</b><select id="faceit"><option value="">нет</option>${[1,2,3,4,5,6,7,8,9,10].map((n) => `<option ${p.faceit_level === n ? "selected" : ""}>${n}</option>`).join("")}</select></div>
   </div>
-  <div class="sub" style="font-size:12px;margin:6px 4px 0">Дивизион сейчас: <b style="color:#fff">${DIV[p.division]}</b>. По анкете его можно только повысить, дальше растёт по победам.</div>
+  <div class="sub" style="font-size:13px;margin:6px 4px 0">Дивизион <b style="color:#fff">${DIV[p.division]}</b> · растёт по победам</div>
   <button class="btn" id="save">Сохранить</button>`);
   let club = p.club_id;
   document.querySelectorAll("#club button").forEach((b) => b.onclick = () => {
