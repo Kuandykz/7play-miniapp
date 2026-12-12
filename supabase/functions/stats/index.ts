@@ -40,6 +40,22 @@ Deno.serve(async (req) => {
     const teams = (tm ?? []).map((r) => r.team_id as string);
     const inT = `team_a.in.(${teams.join(",")}),team_b.in.(${teams.join(",")})`;
 
+    // Король вызовов месяца: таблица 1v1 или 2v2
+    if (body.action === "kings") {
+      const format = body.format === "2v2" ? "2v2" : "1v1";
+      const [{ data: rows }, { data: st }] = await Promise.all([
+        db.rpc("challenge_kings", { p_format: format }),
+        db.from("settings").select("key, value").in("key", ["challenge_month_prizes", "test_mode"]),
+      ]);
+      const all = ((rows ?? []) as { place: number; team_id: string; name: string; wins: number; games: number }[])
+        .map((r) => ({ place: r.place, name: r.name, wins: r.wins, games: r.games, me: teams.includes(r.team_id) }));
+      return json({
+        ok: true, format, rows: all.slice(0, 20), mine: all.find((r) => r.me) ?? null,
+        prizes: st?.find((x) => x.key === "challenge_month_prizes")?.value ?? { places: [3000, 2000, 1000], min_wins: 3 },
+        test: st?.find((x) => x.key === "test_mode")?.value !== false,
+      });
+    }
+
     const [ms, cupsPlayed, cupWins, prizes, top] = await Promise.all([
       teams.length ? db.from("matches").select("kind, winner").eq("status", "confirmed").eq("presence_ok", true).or(inT) : Promise.resolve({ data: [] }),
       teams.length ? db.from("cup_entries").select("cup_id", { count: "exact", head: true }).in("team_id", teams) : Promise.resolve({ count: 0 }),

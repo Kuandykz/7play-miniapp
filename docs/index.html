@@ -145,6 +145,7 @@ h1.lt{text-transform:none;font-size:30px;margin:4px 0 8px}
 .tile b{font-weight:900;font-size:22px;line-height:1.1}.tile span{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.tile i{font-style:normal;font-size:11px;color:var(--mut);font-weight:600}
 .sblk{margin-top:14px}.sh{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}
 .kv.k3{grid-template-columns:repeat(3,1fr);margin-top:8px;padding-top:10px}
+.card.king{border-color:#5a3a12;background:linear-gradient(135deg,#2a1a08,#151518)}
 </style>
 </head>
 <body>
@@ -181,6 +182,12 @@ async function api(action, data = {}) {
   return j;
 }
 
+async function statsApi(data = {}) {
+  const r = await fetch(API.replace("/api", "/stats"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "", ...data }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) throw new Error("Нет связи с сервером");
+  return j;
+}
 const LOGO = '<img class="logo" src="logo.svg" alt="7PLAY">';
 const ICON = {
   shop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16l-1.2 12.2A2 2 0 0 1 16.8 21H7.2a2 2 0 0 1-2-1.8zm4 0V6a4 4 0 0 1 8 0v1h-2V6a2 2 0 0 0-4 0v1z"/></svg>',
@@ -473,6 +480,7 @@ async function fightScreen() {
   const done = d.mine.filter((m) => !active.includes(m)).slice(0, 10);
   $("#app").innerHTML = `${LOGO}<h1>Вызовы</h1>
   <p class="sub">Матч на FASTCUP засчитывается, только если все игроки в клубе 7PLAY. За вызовы — рейтинг Elo.</p>
+  <div class="card king" onclick="rt.view='kings';go('top')"><div class="row"><b>👑 Король вызовов месяца</b><span class="o">›</span></div><div class="sub">Больше всех побед за месяц · 1 место 3 000 бонусов</div></div>
   <button class="btn" onclick="newChallenge()">Бросить вызов</button>${bookBtn()}
   <h2>🟢 В клубе сейчас${onl.length ? " — " + onl.length : ""}</h2>
   <div class="lst">${onl.slice(0, 15).map((x) => `<div class="mrow" style="padding:10px 14px"><div class="row">
@@ -661,14 +669,14 @@ function pickForm(m) {
 // ---------- Рейтинг: «Топ месяца» по часам и Elo ----------
 const CLUBN = { auel: "Ауельбекова", sul: "Сулейменова" };
 const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
-const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели" };
+const PKIND = { cup: "Кубок", top_month: "Топ месяца", rush_month: "Рывок месяца", weekly_tasks: "Задания недели", challenge_month: "Король вызовов" };
 const PSTAT = { test: ["Тест", ""], pending: ["К выдаче", "go"], sent: ["Выдан", "ok"], failed: ["Ошибка", "bad"] };
 let rt = { view: "month", club: null, format: "1v1", division: "" };
 function rtSeg(items, cur, fn) { return `<div class="seg" style="margin:10px 0">${items.map(([k, t]) => `<button class="${cur === k ? "on" : ""}" onclick="${fn}('${k}')">${t}</button>`).join("")}</div>`; }
 function rtSet(k, v) { rt[k] = v; topScreen(); }
 async function topScreen() {
   rt.club = rt.club || state.player.club_id;
-  const head = `${LOGO}<h1>Рейтинг</h1>${rtSeg([["month", "Топ месяца"], ["elo", "Elo"], ["prizes", "Мои призы"]], rt.view, "rtView")}`;
+  const head = `${LOGO}<h1>Рейтинг</h1>${rtSeg([["month", "Топ месяца"], ["kings", "Вызовы"], ["elo", "Elo"], ["prizes", "Призы"]], rt.view, "rtView")}`;
   $("#app").innerHTML = head + `<div class="spin"></div>` + nav();
   let body = "";
   try {
@@ -683,6 +691,17 @@ async function topScreen() {
        ${d.mine ? `<div class="card or"><div class="row"><b>Твоё место: ${d.mine.place} из ${d.players}</b><b>${d.mine.hours} ч</b></div>${d.to_top3 != null ? `<div class="sub" style="color:#fff">До топ-3 — ${d.to_top3} ч</div>` : '<div class="sub" style="color:#fff">Ты в призах — держи темп!</div>'}</div>` : `<div class="sub">Тебя пока нет в таблице этого клуба: нужен привязанный номер и игра в этом месяце.</div>`}
        ${d.rush ? `<div class="card"><div class="row"><b>⚡ Рывок: ${esc(d.rush.nick)}</b><b>+${Math.round(d.rush.rush * 10) / 10} ч</b></div></div>` : ""}
        <div class="lst">${d.rows.map(row).join("") || '<div class="sub">Пока пусто — будь первым</div>'}</div>`;
+    } else if (rt.view === "kings") {
+      const d = await statsApi({ action: "kings", format: rt.format });
+      const m = MONTHS[new Date(Date.now() + 5 * 3600e3).getUTCMonth()];
+      const row = (r) => `<div class="mrow" style="padding:10px 14px${r.me ? ";border-color:var(--or)" : ""}"><div class="row"><b>${r.place <= 3 ? ["👑", "🥈", "🥉"][r.place - 1] : r.place + "."} ${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.wins} ${r.wins === 1 ? "победа" : r.wins < 5 ? "победы" : "побед"}</b></div></div>`;
+      body = rtSeg([["1v1", "1v1"], ["2v2", "2v2"]], d.format, "rtFormat") +
+      `<div class="card"><div class="row"><b>👑 Король вызовов · ${m}</b>${d.test ? '<span class="st">Тест</span>' : ""}</div>
+       <div class="prz">${d.prizes.places.map((x, i) => `<span>${i + 1} · ${money(x)}</span>`).join("")}</div>
+       <div class="hint">Больше всех побед в вызовах за месяц${d.format === "2v2" ? " · приз каждому в команде" : ""}<br>Призы от ${d.prizes.min_wins} побед · с одним соперником в зачёт 1 матч в день<br>Итоги 1-го числа в 12:00</div></div>
+       ${d.mine ? `<div class="card or"><div class="row"><b>Твоё место ${d.mine.place}</b><b>${d.mine.wins} побед</b></div>${d.mine.wins < d.prizes.min_wins ? `<div class="sub" style="color:#fff">До призов ещё ${d.prizes.min_wins - d.mine.wins} побед</div>` : ""}</div>` : `<div class="sub">Выиграй вызов ${d.format} и попадёшь в таблицу</div>`}
+       <div class="lst">${d.rows.map(row).join("") || '<div class="sub">Пока никто не выиграл · будь первым</div>'}</div>
+       <button class="btn" onclick="go('fight')">Бросить вызов</button>`;
     } else if (rt.view === "elo") {
       const d = await api("leaderboard", { format: rt.format, division: rt.division || null });
       const row = (r) => `<div class="mrow" onclick="openPlayer('${esc(r.nick)}')" style="padding:10px 14px${r.me ? ";border-color:var(--or)" : ""}"><div class="row"><b>${r.place <= 3 ? ["🥇", "🥈", "🥉"][r.place - 1] : r.place + "."} ${esc(r.nick)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${r.elo}</b></div><div class="sub">${DIV[r.division]} · ${CLUBN[r.club_id] || ""} · ${r.wins}/${r.games} побед</div></div>`;
