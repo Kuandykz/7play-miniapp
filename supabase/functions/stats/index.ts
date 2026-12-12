@@ -115,6 +115,23 @@ Deno.serve(async (req) => {
         payouts: rows.map((x: any) => ({ id: x.id, kind: x.kind, amount: x.amount, club_id: x.club_id, nick: x.players?.nick, phone: x.players?.phone })) });
     }
 
+    // Обратная связь: отзыв / идея / проблема. Содержательная обратная связь открывает бета-бонусы
+    if (body.action === "feedback") {
+      const kind = ["review", "idea", "problem"].includes(String(body.kind)) ? String(body.kind) : "review";
+      const rating = body.rating == null || body.rating === "" ? null : Math.round(Number(body.rating));
+      const text = String(body.text ?? "").trim().replace(/\s+/g, " ").slice(0, 1500);
+      if (kind === "review" && !(rating && rating >= 1 && rating <= 5)) return json({ error: "rating", message: "Поставь оценку от 1 до 5" }, 400);
+      if (text.length < 10) return json({ error: "short", message: "Напиши пару слов подробнее" }, 400);
+      await db.from("feedback").insert({ player_id: me.id, kind, rating: kind === "review" ? rating : null, body: text });
+      let waiting = 0;
+      if (text.length >= 25 && text.split(" ").length >= 4) {
+        await db.from("beta_reviews").upsert({ player_id: me.id, rating: kind === "review" ? rating : null, body: text, updated_at: new Date().toISOString() });
+        const { data: pz } = await db.from("prizes").select("amount").eq("player_id", me.id).in("kind", ["beta", "beta_cup"]).eq("status", "pending");
+        waiting = ((pz ?? []) as { amount: number }[]).reduce((a, x) => a + Number(x.amount || 0), 0);
+      }
+      return json({ ok: true, waiting });
+    }
+
     // Бета-тест: отзыв о приложении и клубе — после него админ начисляет бета-бонусы
     if (body.action === "beta_review") {
       const rating = Math.round(Number(body.rating));

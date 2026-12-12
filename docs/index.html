@@ -414,6 +414,7 @@ function profileScreen() {
     <button class="gi" onclick="teamScreen()"><span class="gic" style="background:#FF5A00"><svg viewBox="0 0 24 24" width="18" height="18" fill="#fff"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5zm12.6 0c0-1.9-.7-3.5-1.9-4.6.8-.4 1.8-.6 2.8-.6 2.9 0 5.5 1.9 5.5 5.2z"/></svg></span><b style="flex:1">Команды</b><span class="sub" id="tval">${team === undefined ? "" : team ? esc(team.name) : "Нет"}</span>${CHEV}</button>
     <button class="gi" onclick="editScreen()"><span class="gic" style="background:#3a3a42">✎</span><b style="flex:1">Анкета</b><span class="sub">${p.fastcup_url ? "FASTCUP ✓" : "нет FASTCUP"}</span>${CHEV}</button>
     <button class="gi" onclick="openGroup()"><span class="gic" style="background:#229ED9"><svg viewBox="0 0 24 24" width="17" height="17" fill="#fff"><path d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6zM9.9 14.4l8.5-7.7c.4-.3-.1-.5-.6-.2L7.3 13.5"/></svg></span><b style="flex:1">Чат 7PLAY</b><span class="sub">Telegram</span>${CHEV}</button>
+    <button class="gi" onclick="reviewScreen('review')"><span class="gic" style="background:#34C759">💬</span><b style="flex:1">Обратная связь</b><span class="sub">Отзыв · идея</span>${CHEV}</button>
   </div>
   <div class="glist" style="margin-top:22px">
     <label class="gi"><span class="gic" style="background:#2b6cff">🔔</span><b style="flex:1">Новые кубки и вызовы</b><input type="checkbox" class="sw" ${p.notify_nonurgent ? "checked" : ""} onchange="setNotify(this.checked)"></label>
@@ -899,30 +900,35 @@ function renderStaff() {
 function ask(text, cb) { return new Promise((r) => { const done = (ok) => { if (ok && cb) cb(); r(!!ok); }; tg?.showConfirm ? tg.showConfirm(text, done) : done(window.confirm(text)); }); }
 function betaRevRow() {
   const b = state.stats?.beta; if (!b || b.reviewed || !b.waiting) return "";
-  return `<button class="gi glone" style="border-color:var(--or);margin:0 0 4px" onclick="reviewScreen()"><span class="gic" style="background:#FF5A00">🎁</span><div class="gt"><b>${money(b.waiting)} бонусов ждут тебя</b><div class="sub">Оставь отзыв о приложении и клубе</div></div>${CHEV}</button>`;
+  return `<button class="gi glone" style="border-color:var(--or);margin:0 0 4px" onclick="reviewScreen('review')"><span class="gic" style="background:#FF5A00">🎁</span><div class="gt"><b>${money(b.waiting)} бонусов ждут тебя</b><div class="sub">Оставь отзыв о приложении и клубе</div></div>${CHEV}</button>`;
 }
-let revRate = 0;
-function reviewScreen() {
-  revRate = 0;
-  pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Отзыв</h1>
-  <div class="sub lead">Как тебе приложение и клуб · после отзыва админ начислит бета-бонусы</div>
-  ${sec("Оценка")}
-  <div class="segc" id="revStars">${[1, 2, 3, 4, 5].map((n) => `<button onclick="setRate(${n})">${n} ★</button>`).join("")}</div>
-  ${sec("Что понравилось · что неудобно")}
-  <div class="glist form"><div class="gi"><textarea id="revText" class="inl" rows="5" maxlength="1500" placeholder="Например · удобно бросать вызов но не понял как ввести счёт" style="text-align:left;width:100%;resize:none;min-height:110px;background:none;border:0;color:#fff;font:600 15px Montserrat,sans-serif"></textarea></div></div>
-  <div class="sub foot">Минимум пару предложений · это помогает сделать 7PLAY лучше</div>
+let revRate = 0, fbKind = "review";
+const FBK = { review: ["Отзыв", "Что понравилось · что неудобно", "Например · удобно бросать вызов но не понял как ввести счёт"],
+  idea: ["Идея", "Что добавить или улучшить", "Например · добавьте турниры по Dota 2"], problem: ["Проблема", "Что случилось", "Например · не приходит уведомление о матче"] };
+function reviewScreen(kind) {
+  if (kind) fbKind = kind; revRate = 0;
+  const b = state.stats?.beta, k = FBK[fbKind];
+  pushScr("Профиль", () => { state.tab = "profile"; render(); }, `<h1 class="lt">Обратная связь</h1>
+  <div class="sub lead">${b && !b.reviewed && b.waiting ? `После отзыва админ начислит ${money(b.waiting)} бонусов` : "Читаем всё · лучшие идеи внедряем"}</div>
+  <div class="segc" style="margin-top:14px">${Object.keys(FBK).map((x) => `<button class="${x === fbKind ? "on" : ""}" onclick="fbKind='${x}';reviewScreen()">${FBK[x][0]}</button>`).join("")}</div>
+  ${fbKind === "review" ? `${sec("Оценка")}<div class="segc" id="revStars">${[1, 2, 3, 4, 5].map((n) => `<button onclick="setRate(${n})">${n} ★</button>`).join("")}</div>` : ""}
+  ${sec(k[1])}
+  <div class="glist form"><div class="gi"><textarea id="revText" class="inl" rows="5" maxlength="1500" placeholder="${k[2]}" style="text-align:left;width:100%;resize:none;min-height:110px;background:none;border:0;color:#fff;font:600 15px Montserrat,sans-serif"></textarea></div></div>
+  <div class="sub foot">Пиши как есть · это помогает сделать 7PLAY лучше</div>
   <button class="btn" onclick="sendReview()">Отправить</button>`);
 }
 function setRate(n) { revRate = n; haptic("light"); document.querySelectorAll("#revStars button").forEach((b, i) => b.classList.toggle("on", i === n - 1)); }
 async function sendReview() {
   const text = ($("#revText")?.value || "").trim();
-  if (!revRate) return toast("Поставь оценку");
-  if (text.length < 25 || text.split(/\s+/).length < 4) return toast("Напиши чуть подробнее");
+  if (fbKind === "review" && !revRate) return toast("Поставь оценку");
+  if (text.length < 10) return toast("Напиши чуть подробнее");
   try {
-    const r = await fetch(API.replace("/api", "/stats"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "", action: "beta_review", rating: revRate, text }) });
+    const r = await fetch(API.replace("/api", "/stats"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "", action: "feedback", kind: fbKind, rating: fbKind === "review" ? revRate : null, text }) });
     const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(j.message || "Не удалось отправить");
-    haptic("success"); toast(j.waiting ? `Спасибо · ${money(j.waiting)} бонусов начислит админ` : "Спасибо за отзыв");
-    if (state.stats?.beta) state.stats.beta.reviewed = true;
+    haptic("success");
+    const b = state.stats?.beta;
+    if (b && !b.reviewed && b.waiting && !j.waiting) toast("Спасибо · для бонусов напиши чуть подробнее");
+    else { toast(j.waiting ? `Спасибо · ${money(j.waiting)} бонусов начислит админ` : "Спасибо · получили"); if (j.waiting && b) b.reviewed = true; }
     state.tab = "profile"; render();
   } catch (e) { haptic("error"); toast(e.message); }
 }
@@ -1000,7 +1006,7 @@ async function start() {
     const sp = tg.initDataUnsafe?.start_param || new URLSearchParams(location.search).get("startapp") || "";
     if (r.player && sp.startsWith("match_")) { state.tab = "fight"; return openMatch(sp.slice(6)); }
     if (r.player && sp.startsWith("cup_")) { state.tab = "cup"; return openCup(sp.slice(4)); }
-    if (r.player && sp === "review") { state.tab = "profile"; render(); return reviewScreen(); }
+    if (r.player && (sp === "review" || sp === "feedback")) { state.tab = "profile"; render(); return reviewScreen("review"); }
     if (r.player && sp === "prizes") { state.tab = "profile"; render(); return myPrizesScreen(); }
     if (r.player && sp === "top") { state.tab = "top"; }
     if (r.player && sp.startsWith("dispute_")) { return staffScreen(); }
