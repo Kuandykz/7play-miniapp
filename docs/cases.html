@@ -315,7 +315,7 @@ function side(s) {
       <p>Каждое вращение и каждый кейс — билет. Участвуют подписчики бота. Розыгрыш ${s.jpDate}</p>
       <div class="tk"><b>${t} ${plural(t, "билет", "билета", "билетов")}</b><span>у тебя</span></div></div>
     <div class="how"><div><em>1</em>Крути или открывай</div><div><em>2</em>Получи промокод</div><div><em>3</em>Введи в «Промокод» — приз на счёте</div></div>
-    ${s.codes.length ? `<div class="codes"><h4>Мои <span class="o">коды</span></h4>${s.codes.map((c) => `<div class="crow2"><b>${c.c}</b><span>${fmt(c.v)} · ${c.t} · ${c.tm}</span></div>`).join("")}</div>` : ""}
+    ${s.codes.length ? `<div class="codes"><h4>Мои <span class="o">коды</span></h4><div class="sub">⏳ Бонусы сгорят через ${s.burn || 7} дней после активации</div>${s.codes.map((c) => `<div class="crow2"><b>${c.c}</b><span>${fmt(c.v)} · ${c.t} · ${c.tm}</span></div>`).join("")}</div>` : ""}
   </div>`;
 }
 
@@ -371,7 +371,7 @@ function showWin(r) {
     ${r.test ? `<div class="test" style="margin-top:14px">🧪 Тестовый режим — код не действует</div>` : ""}
     <div class="code">${r.code}</div>
     <button class="btn white wide" onclick="copy('${r.code}')">Скопировать код</button>
-    <div class="hint">${r.money ? "Покажи код администратору — он выдаст приз. " : "Закрой это окно, на главном экране нажми <b>«Промокод»</b> рядом с «Пополнить», введи код и нажми <b>«Активировать»</b>. "}Код не потеряется: он остаётся на этой странице в блоке <b>«Мои коды»</b>.</div>
+    <div class="hint">${r.money ? "Покажи код администратору — он выдаст приз. " : "Закрой это окно, на главном экране нажми <b>«Промокод»</b> рядом с «Пополнить», введи код и нажми <b>«Активировать»</b>. "}Код не потеряется: он остаётся на этой странице в блоке <b>«Мои коды»</b>.${r.money ? "" : `<br>⏳ Бонусы сгорят через ${(S.st && S.st.burn) || 7} дней после активации`}</div>
     <button class="btn wide" onclick="closeWin()">Понятно</button></div>`;
   ov.style.display = "flex";
 }

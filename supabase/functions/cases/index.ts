@@ -15,7 +15,7 @@ const BOT_USER = "kokshe_7play_bot";
 type Cfg = {
   test: boolean; names: Record<string, string>; wheel: string[]; wheelW: Record<string, number>; nbW: Record<string, number>[];
   amW: Record<string, number>; shopW: Record<string, number>; morning: [number, number]; shopMin: number; nbCount: number; nbDays: number;
-  topup: number; topupDays: number; sessMin: number; dayLimit: number; bigFrom: number; bigDays: number; jackpot: number;
+  topup: number; topupDays: number; sessMin: number; dayLimit: number; bigFrom: number; bigDays: number; jackpot: number; burnDays?: number;
 };
 
 const cors = (req: Request) => {
@@ -219,7 +219,7 @@ async function state(phone: string, club: string) {
   return {
     phone, club, wheelLeft: Math.max(0, earned - u.wheelN), nb, cs, codes: await myCodes(phone), wins: await wins(club), tickets: u.tickets,
     jackpot: c.jackpot, jpWin: await jpWin(phone), jpDate: "1 " + months[(jd.getUTCMonth() + 1) % 12], test: c.test, tg: await bonus(phone),
-    wheel: c.wheel, names: c.names,
+    wheel: c.wheel, names: c.names, burn: c.burnDays ?? 7,
   };
 }
 
