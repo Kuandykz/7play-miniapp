@@ -27,7 +27,9 @@ Deno.serve(async (req) => {
       if ((count ?? 0) >= 3) { await db.from("outbox").update({ send_after: new Date(Date.now() + 12 * 3600e3).toISOString() }).eq("id", m.id); continue; }
     }
     const body: Record<string, unknown> = { chat_id: m.tg_id, text: m.text, disable_web_page_preview: true };
-    if (m.button?.url) body.reply_markup = { inline_keyboard: [[{ text: m.button.text ?? "Открыть", web_app: { url: m.button.url } }]] };
+    // web_app — только в личке и только для наших страниц; в группах Telegram разрешает лишь обычные ссылки
+    if (m.thread_id && !body.message_thread_id) body.message_thread_id = m.thread_id;
+    if (m.button?.url) body.reply_markup = { inline_keyboard: [[Number(m.tg_id) > 0 && String(m.button.url).startsWith(APP) ? { text: m.button.text ?? "Открыть", web_app: { url: m.button.url } } : { text: m.button.text ?? "Открыть", url: m.button.url }]] };
     else if (m.button?.startapp) body.reply_markup = { inline_keyboard: [[{ text: m.button.text ?? "Открыть", web_app: { url: `${APP}?startapp=${encodeURIComponent(m.button.startapp)}` } }]] };
     const r = await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));

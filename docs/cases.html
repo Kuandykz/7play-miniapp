@@ -314,6 +314,7 @@ function side(s) {
     <div class="jp"><span class="tag">Каждый месяц</span><h3>Джекпот<br>${fmt(s.jackpot)} бонусов</h3>
       <p>Каждое вращение и каждый кейс — билет. Участвуют подписчики бота. Розыгрыш ${s.jpDate}</p>
       <div class="tk"><b>${t} ${plural(t, "билет", "билета", "билетов")}</b><span>у тебя</span></div></div>
+    <button class="btn white wide" onclick="location.href='promos.html?club=${S.club}&from=cases'">Все акции клуба</button>
     <div class="how"><div><em>1</em>Крути или открывай</div><div><em>2</em>Получи промокод</div><div><em>3</em>Введи в «Промокод» — приз на счёте</div></div>
     ${s.codes.length ? `<div class="codes"><h4>Мои <span class="o">коды</span></h4><div class="sub">⏳ Бонусы сгорят через ${s.burn || 7} дней после активации</div>${s.codes.map((c) => `<div class="crow2"><b>${c.c}</b><span>${fmt(c.v)} · ${c.t} · ${c.tm}</span></div>`).join("")}</div>` : ""}
   </div>`;

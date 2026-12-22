@@ -411,6 +411,7 @@ function profileScreen() {
   <div id="mlist">${matchesBlock()}</div>
   <h3 class="sec">Аккаунт</h3>
   <div class="glist">
+    <button class="gi" onclick="location.href='promos.html?club=${p.club_id}'"><span class="gic" style="background:#FF5A00">🎁</span><b style="flex:1">Акции</b><span class="sub">Кешбэк · кейсы · призы</span>${CHEV}</button>
     <button class="gi" onclick="teamScreen()"><span class="gic" style="background:#FF5A00"><svg viewBox="0 0 24 24" width="18" height="18" fill="#fff"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="8.5" r="2.7"/><path d="M2 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5zm12.6 0c0-1.9-.7-3.5-1.9-4.6.8-.4 1.8-.6 2.8-.6 2.9 0 5.5 1.9 5.5 5.2z"/></svg></span><b style="flex:1">Команды</b><span class="sub" id="tval">${team === undefined ? "" : team ? esc(team.name) : "Нет"}</span>${CHEV}</button>
     <button class="gi" onclick="editScreen()"><span class="gic" style="background:#3a3a42">✎</span><b style="flex:1">Анкета</b><span class="sub">${p.fastcup_url ? "FASTCUP ✓" : "нет FASTCUP"}</span>${CHEV}</button>
     <button class="gi" onclick="openGroup()"><span class="gic" style="background:#229ED9"><svg viewBox="0 0 24 24" width="17" height="17" fill="#fff"><path d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6zM9.9 14.4l8.5-7.7c.4-.3-.1-.5-.6-.2L7.3 13.5"/></svg></span><b style="flex:1">Чат 7PLAY</b><span class="sub">Telegram</span>${CHEV}</button>
@@ -824,7 +825,7 @@ async function topScreen() {
     const trow = (r) => `<div class="gi${r.me ? " me" : ""}">${medal(r.place)}<b style="flex:1">${esc(r.name)}${r.me ? ' <span class="o">· ты</span>' : ""}</b><b>${hrs(r.hours)}</b></div>`;
     const list = rt.tmAll ? t.rows : t.rows.slice(0, 10);
     body = `${rtSeg([["auel", "Ауельбекова"], ["sul", "Сулейменова"]], t.club, "rtClub")}
-      <div class="card"><div class="row"><b>Призы за ${mo}</b>${t.test ? '<span class="st">Тест</span>' : ""}</div>${przLine(t.prizes.places)}<div class="sub" style="margin-top:8px">⚡ Рывок · <b style="color:#fff">${money(t.prizes.rush)}</b> тому кто больше всех прибавил</div></div>
+      <div class="card"><div class="row"><b>Призы за ${mo}</b></div>${przLine(t.prizes.places)}<div class="sub" style="margin-top:8px">⚡ Рывок · <b style="color:#fff">${money(t.prizes.rush)}</b> тому кто больше всех прибавил</div></div>
       ${t.mine ? `<div class="card hl"><div class="row"><b>Ты #${t.mine.place} из ${t.players}</b><b>${hrs(t.mine.hours)}</b></div><div class="sub">${t.to_top3 != null ? `До топ 3 ещё ${hrs(t.to_top3)}` : "Ты в призах · держи темп"}</div></div>` : ""}
       ${t.rows.length ? `<div class="glist">${list.map(trow).join("")}${!rt.tmAll && t.rows.length > 10 ? `<button class="gi" onclick="rt.tmAll=true;topScreen()"><span class="o" style="flex:1;text-align:center">Показать топ 20</span></button>` : ""}</div>` : empty("В этом месяце ещё никто не играл")}
       <div class="sub foot">Часы в клубе · обновляется каждые 5 минут · итоги 1 числа в 12:00</div>`;
@@ -1008,6 +1009,7 @@ async function start() {
     if (r.player && sp.startsWith("cup_")) { state.tab = "cup"; return openCup(sp.slice(4)); }
     if (r.player && (sp === "review" || sp === "feedback")) { state.tab = "profile"; render(); return reviewScreen("review"); }
     if (r.player && sp === "prizes") { state.tab = "profile"; render(); return myPrizesScreen(); }
+    if (sp === "promos") { location.replace("promos.html?club=" + (r.player?.club_id || "auel")); return; }
     if (r.player && sp === "top") { state.tab = "top"; }
     if (r.player && sp.startsWith("dispute_")) { return staffScreen(); }
     if (c && !sp0 && state.tab !== "profile") return; // гость уже ушёл в другую вкладку
