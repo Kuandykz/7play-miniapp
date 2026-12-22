@@ -1,19 +1,16 @@
-// Справка бота @kokshe_7play_bot: меню и ответы о клубах. Тексты — docs/info.json (один источник с info.html).
+// Справка бота @kokshe_7play_bot. Тексты — docs/info.json (один источник с info.html).
+// Решение Куандыка 22.12: кнопки меню сразу открывают раздел в Mini App (web_app), в чат разделы и картинки не отправляем.
+// Вопрос текстом → короткий ответ с кнопкой нужного раздела.
 // Штаб (контроль.gs) пересылает сюда апдейт, который сам не обработал:
 //   POST {update}, заголовок x-bot-hash = SHA-256 (hex) от токена бота → {handled:true}
 // Проверка: заголовок x-cron-secret + {q:"текст"} → ответ без отправки; {action:"status"|"menu_button"|"commands"}.
-// 22.12: у раздела может быть img — картинки из docs/img. Одна → фото с подписью и кнопками, несколько → альбом, под ним текст с кнопками.
-// Поменяли картинку — увеличить imgv в info.json (Telegram запоминает картинку по адресу).
 import { createClient } from "npm:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const BOT = Deno.env.get("BOT_TOKEN") ?? "";
 const APP = "https://kuandykz.github.io/7play-miniapp/";
 const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json" } });
-type Btn = { t: string; url?: string; web?: string; go?: string };
-type Img = { f: string; c?: string; club?: string };
-type Topic = { k: string; b: string; re: string; text: string; kb: Btn[][]; img?: Img[] };
+type Topic = { k: string; b: string; re: string };
 type Info = { menu: string[][]; hello: string; unknown: string; ask?: string; imgv?: number; topics: Topic[] };
-type Reply = { text: string; kb: unknown[][]; pics?: { url: string; c?: string }[] };
 let cache: Info | null = null, at = 0;
 async function info(): Promise<Info> {
   if (cache && Date.now() - at < 300e3) return cache;
@@ -26,25 +23,18 @@ async function info(): Promise<Info> {
 }
 const tg = async (m: string, b: unknown) => await (await fetch(`https://api.telegram.org/bot${BOT}/${m}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).json();
 async function hash() { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(BOT)))].map((x) => x.toString(16).padStart(2, "0")).join(""); }
-const btn = (b: Btn) => b.go ? { text: b.t, callback_data: "i:" + b.go } : b.web ? { text: b.t, web_app: { url: b.web } } : { text: b.t, url: b.url };
-const menuKb = (d: Info) => d.menu.map((r) => r.map((k) => ({ text: d.topics.find((t) => t.k === k)!.b, callback_data: "i:" + k })));
-function reply(d: Info, k: string): Reply {
+// Колесо и кейсы — своя страница (гостя и клуб узнаём по подписи Telegram), остальное — разделы info.html
+const page = (d: Info, k: string) => k === "prizes" ? `${APP}cases.html?src=bot&v=3` : `${APP}info.html?s=${k}&v=${d.imgv ?? 1}`;
+const open = (d: Info, k: string) => ({ text: d.topics.find((t) => t.k === k)!.b, web_app: { url: page(d, k) } });
+const menuKb = (d: Info) => d.menu.map((r) => r.map((k) => open(d, k)));
+function reply(d: Info, k: string) {
   const t = d.topics.find((x) => x.k === k);
-  if (t) return { text: t.text, kb: [...t.kb.map((r) => r.map(btn)), [{ text: "← Меню", callback_data: "i:menu" }]], pics: t.img?.map((x) => ({ url: `${APP}img/${x.f}?v=${d.imgv ?? 1}`, c: x.c })) };
-  return { text: k === "menu" ? d.hello : d.unknown, kb: menuKb(d) }; // не поняли вопрос — всё меню, в нём есть «Чат с админом»
+  if (!t) return { text: k === "menu" ? d.hello : d.unknown, kb: menuKb(d) }; // не поняли вопрос — всё меню, в нём есть «Чат с админом»
+  const kb: unknown[][] = [[open(d, k)]];
+  if (k !== "admin") kb.push([open(d, "admin")]);
+  return { text: `<b>${t.b}</b>\n\nНажми кнопку — откроется прямо здесь`, kb };
 }
-async function send(chat: number, r: Reply) {
-  const kb = { inline_keyboard: r.kb }, pics = r.pics ?? [];
-  if (pics.length === 1) {
-    const s = await tg("sendPhoto", { chat_id: chat, photo: pics[0].url, caption: r.text, parse_mode: "HTML", reply_markup: kb });
-    if (s.ok) return s;
-    console.error("sendPhoto", s.description);
-  } else if (pics.length > 1) {
-    const s = await tg("sendMediaGroup", { chat_id: chat, media: pics.slice(0, 10).map((p) => ({ type: "photo", media: p.url, caption: p.c })) });
-    if (!s.ok) console.error("sendMediaGroup", s.description);
-  }
-  return await tg("sendMessage", { chat_id: chat, text: r.text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: kb });
-}
+const send = (chat: number, r: { text: string; kb: unknown[][] }) => tg("sendMessage", { chat_id: chat, text: r.text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: r.kb } });
 function match(d: Info, q: string): string {
   const s = q.toLowerCase().replace(/ё/g, "е").trim();
   const cmd = s.match(/^\/([a-z]+)/)?.[1];
@@ -81,12 +71,11 @@ Deno.serve(async (req) => {
       return json({ key: match(d, String(b.q ?? "")), ...reply(d, match(d, String(b.q ?? ""))) });
     }
     const u = b.update ?? {}, d = await info();
-    if (u.callback_query) {
+    if (u.callback_query) { // кнопки старых сообщений (до 22.12): меняем сообщение на новое меню
       const c = u.callback_query, k = String(c.data ?? "");
       if (!k.startsWith("i:") || c.message?.chat?.type !== "private") return json({ handled: false });
-      const r = reply(d, k.slice(2));
-      tg("answerCallbackQuery", { callback_query_id: c.id }).catch(() => {});
-      if (r.pics?.length || c.message.photo) { const s = await send(c.message.chat.id, r); return json({ handled: !!s.ok }); } // картинки — всегда новым сообщением
+      const r = reply(d, "menu");
+      tg("answerCallbackQuery", { callback_query_id: c.id, text: "Меню обновилось — нажми раздел ещё раз" }).catch(() => {});
       const e = await tg("editMessageText", { chat_id: c.message.chat.id, message_id: c.message.message_id, text: r.text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: r.kb } });
       if (!e.ok && !String(e.description).includes("not modified")) await send(c.message.chat.id, r);
       return json({ handled: true });
@@ -94,6 +83,7 @@ Deno.serve(async (req) => {
     const m = u.message;
     if (!m?.text || m.chat?.type !== "private") return json({ handled: false });
     const k = match(d, m.text), s = await send(m.chat.id, reply(d, k));
+    if (!s.ok) console.error("sendMessage", s.description);
     // вопросы без ответа — чтобы дополнять справку; кто спросил, не храним, цифры вырезаем
     if (k === "unknown") await db.from("bot_questions").insert({ text: m.text.replace(/\d{5,}/g, "…").slice(0, 300) });
     return json({ handled: !!s.ok, key: k });

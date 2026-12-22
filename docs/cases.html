@@ -158,7 +158,7 @@ async function call(action, extra = {}) {
 }
 
 function topBar() {
-  const right = inTG ? `<button class="back" onclick="location.href='index.html'">← Назад</button>`
+  const right = inTG ? `<button class="back" onclick="location.href='${q.get('src') === 'bot' ? 'info.html' : 'index.html'}'">← Назад</button>`
     : S.st ? `<div class="who">+7 ${S.phone.slice(1, 4)} ${S.phone.slice(4, 7)} ${S.phone.slice(7, 9)} ${S.phone.slice(9)}<a onclick="logout()">Выйти</a></div>` : "";
   return `<div class="top"><img src="logo.svg" alt="7PLAY">${right}</div>`;
 }
