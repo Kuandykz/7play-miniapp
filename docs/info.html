@@ -39,7 +39,7 @@ const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 const rv = (o) => { const t = document.getElementById("rt"); if (t) RV.text = t.value; Object.assign(RV, o); review(); };
 function review() {
   const bad = RV.rate && RV.rate < 4;
-  $.innerHTML = top_(1) + `<h1>Оцени визит</h1><div class="sub">За подробный отзыв — вращение колеса, раз в месяц</div>
+  $.innerHTML = top_(1) + `<h1>Оцени визит</h1><div class="sub">За подробный отзыв — вращение колеса, раз в полгода</div>
   <div class="seg">${Object.entries(D.price).map(([k, v]) => `<button class="${k === RV.club ? "on" : ""}" onclick="rv({club:'${k}'})">${v.name}</button>`).join("")}</div>
   <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button aria-label="${n} из 5" class="${n <= RV.rate ? "on" : ""}" onclick="rv({rate:${n},tags:(${n}<4)===(RV.rate>0&&RV.rate<4)?RV.tags:[]})">★</button>`).join("")}</div>
   ${RV.rate ? `<div class="lb">${bad ? "Что пошло не так" : "Что понравилось"}</div><div class="chips">${TAGS[bad ? "bad" : "good"].map((x) => `<button class="${RV.tags.includes(x) ? "on" : ""}" onclick="rv({tags:RV.tags.includes('${x}')?RV.tags.filter(y=>y!=='${x}'):[...RV.tags,'${x}']})">${x}</button>`).join("")}</div>
