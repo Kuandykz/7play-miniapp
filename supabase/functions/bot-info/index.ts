@@ -27,14 +27,13 @@ const menuKb = (d: Info) => d.menu.map((r) => r.map((k) => ({ text: d.topics.fin
 function reply(d: Info, k: string) {
   const t = d.topics.find((x) => x.k === k);
   if (t) return { text: t.text, kb: [...t.kb.map((r) => r.map(btn)), [{ text: "← Меню", callback_data: "i:menu" }]] };
-  if (k === "menu") return { text: d.hello, kb: menuKb(d) };
-  return { text: d.unknown, kb: [...d.topics.find((x) => x.k === "admin")!.kb.map((r) => r.map(btn)), [{ text: "← Меню", callback_data: "i:menu" }]] };
+  return { text: k === "menu" ? d.hello : d.unknown, kb: menuKb(d) }; // не поняли вопрос — всё меню, в нём есть «Чат с админом»
 }
 function match(d: Info, q: string): string {
   const s = q.toLowerCase().replace(/ё/g, "е").trim();
   const cmd = s.match(/^\/([a-z]+)/)?.[1];
   if (cmd) return d.topics.some((t) => t.k === cmd) ? cmd : "menu";
-  if (/^(меню|привет|салам|здравств|добрый|хай|hi|hello|начать|старт)/.test(s) && s.length < 25) return "menu";
+  if (/^(меню|привет|салам|здравств|добрый|хай|hi|hello|начать|старт|что (есть|умеешь|у вас))/.test(s) && s.length < 25) return "menu";
   const exact = d.topics.find((t) => t.b.toLowerCase() === s || t.b.toLowerCase().replace(/^\S+\s/, "") === s);
   if (exact) return exact.k;
   if (d.ask && new RegExp(d.ask, "i").test(s)) return "unknown"; // возраст, консоли — только живой ответ админа
