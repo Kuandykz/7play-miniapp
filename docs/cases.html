@@ -192,7 +192,7 @@ function armTgPoll() { // на ПК ждём, пока гость создаст
 async function load(silent) {
   const r = await call("state");
   if (r.err) {
-    if (r.need_phone) { const w = await who(); if (w.phone && !S.byPhone) { S.phone = w.phone; S.byPhone = true; if (w.club) S.club = w.club; return load(silent); } return FROM_BOT ? waitSpin() : needPhone(); }
+    if (r.need_phone) { const w = await who(); if (w.phone && !S.byPhone) { S.phone = w.phone; S.byPhone = true; if (w.club) S.club = w.club; return load(silent); } return shared ? waitSpin() : askPhone(); }
     toast(r.err); if (!inTG && !r.net) return;
     $("#app").innerHTML = topBar() + `<div class="panel center"><div class="sub" style="font-size:15px">${r.err}</div><br><button class="btn" onclick="location.reload()">Обновить</button></div>`; return;
   }
@@ -206,13 +206,22 @@ async function who() {
 async function startTG() {
   if (!FROM_BOT) return load();
   const w = await who(); if (w.club) S.club = w.club;
-  if (!w.err && !w.ready) return waitSpin();
+  if (!w.err && !w.ready) { if (shared || q.has("club")) return waitSpin(); if (!w.phone) return askPhone(); } // club в ссылке — только что поделился номером в чате
   load();
 }
+// 22.12: номер ещё не привязан — просим прямо здесь; контакт уходит в чат бота, бот привязывает номер и открывает вращение
+let shared = false;
+function askPhone() {
+  if (!tg?.requestContact || !tg.isVersionAtLeast?.("6.9")) return needPhone();
+  $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Крути <span class="o">бесплатно</span></h1>
+  <div class="sub" style="font-size:15px">Поделись номером — и получи вращение колеса с выигрышем до 15 000 бонусов.<br><br>По номеру мы найдём твой аккаунт в клубе. Он должен совпадать с номером, на который ты зарегистрирован в клубе.</div><br>
+  <button class="btn wide" onclick="share()">📱 Поделиться номером</button></div>`;
+}
+function share() { tg.requestContact((ok) => { if (!ok) return toast("Без номера вращение не открыть"); shared = true; waitN = 0; waitSpin(); }); }
 function waitSpin() {
   if (++waitN > 40) return needPhone();
   $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Готовим <span class="o">вращение</span></h1>
-  <div class="sub" style="font-size:15px">Это займёт до 5 минут. Страницу можно не закрывать — колесо откроется само.</div><br>
+  <div class="sub" style="font-size:15px">Это займёт до 5 минут. Страницу можно не закрывать — колесо откроется само. Если долго не открывается — посмотри ответ бота в чате.</div><br>
   <button class="btn" onclick="location.reload()">Проверить</button></div>`;
   setTimeout(startTG, 15000);
 }
