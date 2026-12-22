@@ -120,7 +120,7 @@ input:focus{border-color:var(--or)}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v14</span></p></div>
+<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v15</span></p></div>
 <div class="ov" id="ov"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -261,7 +261,7 @@ function casesTab(s) {
       ${caseRow(I.box, `Кейс ${cur} из 8`, `До ${fmt(Math.max(...nb.items.map(amt)))} бонусов`, ready, "nb")}
       ${chips(nb.items)}
       ${status(ready, nb.today ? "Сегодня открыт · следующий — в следующий визит" : ready ? "Кейс готов — открывай" : `Ещё ${nb.need - Math.max(0, nb.sessMin)} мин игры до кейса`)}`;
-  } else {
+  } else if (cs.to > cs.from) { // 22.12 B167: утренний кейс выключен (cases_cfg.morning = [0,0])
     const ready = !cs.today && cs.morning && cs.sessMin >= cs.need;
     h += caseRow(I.sun, "Утренний кейс", `${String(cs.from).padStart(2, "0")}:00–${cs.to}:00 · бесплатно после 60 минут игры`, ready, "am")
       + chips(cs.amItems)
@@ -281,7 +281,7 @@ function casePrizes(s) {
   const cards = [
     ["★", "Финальный кейс новичка", "8-й визит", s.nbTop || 10000],
     [I.bag, "Кейс за заказ", "заказ от " + fmt(s.cs.shopNeed) + " ₸", mx(s.cs.shopItems)],
-    [I.sun, "Утренний кейс", String(s.cs.from).padStart(2, "0") + ":00–" + s.cs.to + ":00", mx(s.cs.amItems)],
+    ...(s.cs.to > s.cs.from ? [[I.sun, "Утренний кейс", String(s.cs.from).padStart(2, "0") + ":00–" + s.cs.to + ":00", mx(s.cs.amItems)]] : []),
   ];
   return `<h2>Главные <span class="o">призы</span></h2><div class="sub">Столько можно забрать из одного кейса</div>
   <div class="prizes">${cards.map(([ic, t, d, v]) => `<div class="prz"><div class="ic">${ic}</div><div style="min-width:0"><b>${t}</b><span>${d}</span></div><i>до ${fmt(v)}<small>бонусов</small></i></div>`).join("")}</div>`;
