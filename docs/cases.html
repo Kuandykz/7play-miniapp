@@ -152,7 +152,7 @@ const I = {
 async function call(action, extra = {}) {
   try {
     const r = await fetch(FN, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined,
-      body: JSON.stringify({ action, club: S.club, phone: S.phone, initData: tg?.initData || "", ...extra }) });
+      body: JSON.stringify({ action, club: S.club, phone: S.phone, initData: S.byPhone ? "" : tg?.initData || "", ...extra }) });
     return await r.json();
   } catch (_) { return { err: "Нет связи с сервером — проверь интернет и нажми «Обновить»", net: true }; }
 }
@@ -192,11 +192,29 @@ function armTgPoll() { // на ПК ждём, пока гость создаст
 async function load(silent) {
   const r = await call("state");
   if (r.err) {
-    if (r.need_phone) return needPhone();
+    if (r.need_phone) { const w = await who(); if (w.phone && !S.byPhone) { S.phone = w.phone; S.byPhone = true; if (w.club) S.club = w.club; return load(silent); } return FROM_BOT ? waitSpin() : needPhone(); }
     toast(r.err); if (!inTG && !r.net) return;
     $("#app").innerHTML = topBar() + `<div class="panel center"><div class="sub" style="font-size:15px">${r.err}</div><br><button class="btn" onclick="location.reload()">Обновить</button></div>`; return;
   }
   S.st = r; render(); if (!silent) armIdle();
+}
+// 22.12: гость пришёл из бота («Поделиться номером») — профиля Mini App может не быть, номер и клуб берём по подписи Telegram
+const FROM_BOT = q.get("src") === "bot"; let waitN = 0;
+async function who() {
+  try { const r = await fetch(FN + "-who", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "" }) }); return await r.json(); } catch (_) { return { err: "net" }; }
+}
+async function startTG() {
+  if (!FROM_BOT) return load();
+  const w = await who(); if (w.club) S.club = w.club;
+  if (!w.err && !w.ready) return waitSpin();
+  load();
+}
+function waitSpin() {
+  if (++waitN > 40) return needPhone();
+  $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Готовим <span class="o">вращение</span></h1>
+  <div class="sub" style="font-size:15px">Это займёт до 5 минут. Страницу можно не закрывать — колесо откроется само.</div><br>
+  <button class="btn" onclick="location.reload()">Проверить</button></div>`;
+  setTimeout(startTG, 15000);
 }
 function needPhone() {
   $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Кейсы <span class="o">7PLAY</span></h1>
@@ -379,7 +397,7 @@ function showWin(r) {
 function closeWin() { $("#ov").style.display = "none"; load(); }
 function copy(c) { (navigator.clipboard?.writeText(c) || Promise.reject()).then(() => toast("Код скопирован")).catch(() => toast("Код: " + c)); }
 
-if (inTG) load(); else loginView();
+if (inTG) startTG(); else loginView();
 </script>
 </body>
 </html>
