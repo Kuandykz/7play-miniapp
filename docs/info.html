@@ -17,6 +17,10 @@ h1{font-size:28px;font-weight:900;text-transform:uppercase;margin:0 0 6px;line-h
 .btn{display:block;width:100%;border:0;border-radius:999px;padding:15px;margin-top:10px;font-weight:900;font-size:14px;color:#fff;background:linear-gradient(90deg,var(--or),var(--or2))}.btn.s{background:var(--card);border:1px solid var(--line)}
 .seg{display:flex;gap:8px;margin:16px 0}.seg button{flex:1;padding:12px 6px;border-radius:999px;border:1px solid var(--line);background:none;color:#fff;font-weight:900;font-size:13px}.seg .on{background:#fff;color:#0B0B0D}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--mut);font-size:11px;text-align:right;padding:8px 4px}th:first-child,td:first-child{text-align:left}td{border-top:1px solid var(--line);padding:10px 4px;text-align:right;white-space:nowrap}td:first-child{white-space:normal;padding-right:8px}td small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.stars{display:flex;gap:6px;margin:6px 0 4px}.stars button{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:#55555E;font-size:26px;padding:10px 0;line-height:1}.stars .on{color:var(--or);border-color:var(--or)}
+.lb{font-size:15px;font-weight:900;margin:20px 0 8px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13px}.chips .on{background:#fff;color:#0B0B0D}
+textarea{width:100%;min-height:104px;background:var(--panel);border:1px solid var(--line);border-radius:16px;color:#fff;padding:14px;font:700 16px/1.45 Montserrat,Arial,sans-serif;margin-top:12px;resize:vertical}textarea::placeholder{color:#74747D}
+.err{color:#FF8A8A;font-size:14px;margin-top:10px;min-height:20px}.btn:disabled{opacity:.5}
 button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 </style></head><body><div id="app"><p class="sub">Загружаем…</p></div>
 <script>
@@ -24,10 +28,43 @@ const tg = window.Telegram?.WebApp?.initData ? window.Telegram.WebApp : null; co
 if (tg) try { tg.ready(); tg.expand(); tg.setHeaderColor("#0B0B0D"); tg.setBackgroundColor("#0B0B0D"); } catch (_) {}
 let D, club = "sul"; const T = (k) => D.topics.find((x) => x.k === k);
 const top_ = (b) => `<div class="top"><img src="logo.svg" alt="7PLAY">${b ? '<button class="back" onclick="show()">← Меню</button>' : ""}</div>`;
-function open_(b) { if (b.go) return show(b.go); if (b.web) { if (b.web.includes("info.html")) return show("price"); location.href = b.web; return; } tg ? tg.openLink(b.url) : window.open(b.url, "_blank", "noopener"); }
+function open_(b) { if (b.go) return show(b.go); if (b.web) { if (b.web.includes("info.html")) return show(new URL(b.web).searchParams.get("s")); location.href = b.web; return; } tg ? tg.openLink(b.url) : window.open(b.url, "_blank", "noopener"); }
 function price() { const p = D.price[club]; return `<div class="seg">${Object.entries(D.price).map(([k, v]) => `<button class="${k === club ? "on" : ""}" onclick="club='${k}';show('price')">${v.name}</button>`).join("")}</div>
   <div class="tw"><table><tr><th>₸</th>${p.cols.map((c) => `<th>${c}</th>`).join("")}</tr>${p.rows.map((r) => { const [a, s] = r[0].split("|"); return `<tr><td>${a}${s ? `<small>${s}</small>` : ""}</td>${r.slice(1).map((v) => `<td>${v}</td>`).join("")}</tr>`; }).join("")}</table></div><p class="sub">Пакеты на 3 и 5 часов не сгорают 72 часа</p>`; }
+// Отзыв: 1–3 — управляющей клуба, 4–5 — предлагаем повторить в 2ГИС (текст копируем)
+const RV = { club: "", rate: 0, tags: [], text: "", id: 0 };
+const TAGS = { good: ["ПК и мониторы", "Админ", "Чистота", "Атмосфера", "Цены", "Бар"], bad: ["ПК тормозил", "Интернет", "Наушники · мышь", "Админ", "Грязно", "Душно · холодно", "Бронь", "Оплата"] };
+const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const rv = (o) => { const t = document.getElementById("rt"); if (t) RV.text = t.value; Object.assign(RV, o); review(); };
+function review() {
+  const bad = RV.rate && RV.rate < 4;
+  $.innerHTML = top_(1) + `<h1>Оцени визит</h1><div class="sub">Читаем каждый отзыв</div>
+  <div class="seg">${Object.entries(D.price).map(([k, v]) => `<button class="${k === RV.club ? "on" : ""}" onclick="rv({club:'${k}'})">${v.name}</button>`).join("")}</div>
+  <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button aria-label="${n} из 5" class="${n <= RV.rate ? "on" : ""}" onclick="rv({rate:${n},tags:(${n}<4)===(RV.rate>0&&RV.rate<4)?RV.tags:[]})">★</button>`).join("")}</div>
+  ${RV.rate ? `<div class="lb">${bad ? "Что пошло не так" : "Что понравилось"}</div><div class="chips">${TAGS[bad ? "bad" : "good"].map((x) => `<button class="${RV.tags.includes(x) ? "on" : ""}" onclick="rv({tags:RV.tags.includes('${x}')?RV.tags.filter(y=>y!=='${x}'):[...RV.tags,'${x}']})">${x}</button>`).join("")}</div>
+  <textarea id="rt" maxlength="1000" placeholder="${bad ? "Расскажи подробнее: когда, какой ПК, что исправить" : "Что понравилось, а что улучшить"}">${esc(RV.text)}</textarea>
+  <div class="err" id="re" role="alert"></div><button class="btn" id="rb" onclick="sendRv()">Отправить</button>` : ""}`;
+}
+const post = (o) => fetch("https://hwmdagezwaiuloylppkg.supabase.co/functions/v1/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "", ...o }) });
+async function sendRv() {
+  RV.text = document.getElementById("rt").value.trim(); const er = (m) => document.getElementById("re").textContent = m;
+  if (!RV.club) return er("Выбери клуб вверху");
+  if (RV.rate < 4 && !RV.text && !RV.tags.length) return er("Отметь или напиши, что пошло не так");
+  const b = document.getElementById("rb"); b.disabled = true; b.textContent = "Отправляем…";
+  try { const r = await post({ club: RV.club, rating: RV.rate, tags: RV.tags, text: RV.text }), j = await r.json(); if (!r.ok) throw new Error(j.message); RV.id = j.id; done(); }
+  catch (e) { b.disabled = false; b.textContent = "Отправить"; er(e instanceof TypeError ? "Нет связи · попробуй ещё раз" : e.message); }
+}
+function done() {
+  const bad = RV.rate < 4; scrollTo(0, 0);
+  $.innerHTML = top_(1) + (bad ? `<h1>Спасибо, что сказал</h1><div class="txt">Отзыв ушёл управляющей клуба, разберёмся. Если нужна помощь прямо сейчас — напиши админу</div><button class="btn" onclick="show('admin')">💬 Чат с админом</button>`
+    : `<h1>Спасибо за оценку</h1><div class="txt">Поделись отзывом в 2ГИС, так нас найдут другие игроки${RV.text ? "\n\nТекст скопируем, останется вставить" : ""}</div><button class="btn" onclick="gis()">⭐ Оставить отзыв в 2ГИС</button>`) + `<button class="btn s" onclick="show()">В меню</button>`;
+}
+async function gis() {
+  if (RV.text) try { await Promise.race([navigator.clipboard.writeText(RV.text), new Promise((r) => setTimeout(r, 400))]); } catch (_) {}
+  post({ action: "gis", id: RV.id }).catch(() => {}); open_({ url: D.gis[RV.club] });
+}
 function show(k) {
+  if (k === "review") { Object.assign(RV, { rate: 0, tags: [], text: "", id: 0 }); scrollTo(0, 0); return review(); }
   const t = k && T(k); scrollTo(0, 0);
   if (!t) { $.innerHTML = top_() + `<h1>Всё о клубах</h1><div class="sub">Кокшетау · Сулейменова 23/5 и Ауельбекова 41А · круглосуточно</div><div class="grid">${D.menu.flat().map((x) => `<button class="tile${x === "admin" ? " w" : ""}" onclick="show('${x}')">${T(x).b}</button>`).join("")}<button class="tile" style="grid-column:1/-1;min-height:56px;text-align:center" onclick="location.href='index.html'">👤 Мой профиль и рейтинг</button></div>`; return; }
   const kb = t.kb.flat().filter((b) => !(k === "price" && b.web)); window.KB = kb;
