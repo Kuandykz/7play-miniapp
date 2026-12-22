@@ -39,7 +39,7 @@ const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 const rv = (o) => { const t = document.getElementById("rt"); if (t) RV.text = t.value; Object.assign(RV, o); review(); };
 function review() {
   const bad = RV.rate && RV.rate < 4;
-  $.innerHTML = top_(1) + `<h1>Оцени визит</h1><div class="sub">За подробный отзыв — вращение колеса, раз в полгода</div>
+  $.innerHTML = top_(1) + `<h1>Оцени визит</h1><div class="sub">За подробный отзыв — вращение колеса</div>
   <div class="seg">${Object.entries(D.price).map(([k, v]) => `<button class="${k === RV.club ? "on" : ""}" onclick="rv({club:'${k}'})">${v.name}</button>`).join("")}</div>
   <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button aria-label="${n} из 5" class="${n <= RV.rate ? "on" : ""}" onclick="rv({rate:${n},tags:(${n}<4)===(RV.rate>0&&RV.rate<4)?RV.tags:[]})">★</button>`).join("")}</div>
   ${RV.rate ? `<div class="lb">${bad ? "Что пошло не так" : "Что понравилось"}</div><div class="chips">${TAGS[bad ? "bad" : "good"].map((x) => `<button class="${RV.tags.includes(x) ? "on" : ""}" onclick="rv({tags:RV.tags.includes('${x}')?RV.tags.filter(y=>y!=='${x}'):[...RV.tags,'${x}']})">${x}</button>`).join("")}</div>
@@ -56,7 +56,7 @@ async function sendRv() {
   catch (e) { b.disabled = false; b.textContent = "Отправить"; er(e instanceof TypeError ? "Нет связи · попробуй ещё раз" : e.message); }
 }
 // Вращение за отзыв: что ответил сервер → что сказать гостю
-const SPIN = { given: "🎁 Вращение колеса твоё. Появится в разделе «Призы» через 5 минут", has: "🎁 У тебя уже есть вращение колеса — оно ждёт в разделе «Призы»", month: "", text: "За подробный отзыв, от пары предложений, дарим вращение колеса", phone: "Чтобы получать вращения за отзывы, поделись номером в разделе «Призы»", visit: "Вращение дарим за отзыв в течение 3 дней после игры" };
+const SPIN = { given: "🎁 Вращение колеса твоё. Появится в разделе «Призы» через 5 минут", has: "🎁 У тебя уже есть вращение колеса — оно ждёт в разделе «Призы»", month: "Вращение за отзыв ты уже получал. Спасибо, что пишешь — читаем всё", text: "За подробный отзыв, от пары предложений, дарим вращение колеса", phone: "Чтобы получать вращения за отзывы, поделись номером в разделе «Призы»", visit: "Вращение дарим за отзыв в течение 3 дней после игры" };
 function done() {
   const bad = RV.rate < 4, sp = SPIN[RV.spin] ? "\n\n" + SPIN[RV.spin] : ""; scrollTo(0, 0);
   $.innerHTML = top_(1) + (bad ? `<h1>Спасибо, что сказал</h1><div class="txt">Отзыв уже у управляющей, разберёмся. Если нужна помощь прямо сейчас — напиши админу${sp}</div><button class="btn" onclick="show('admin')">💬 Чат с админом</button>`
