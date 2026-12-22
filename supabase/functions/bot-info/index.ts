@@ -9,7 +9,7 @@ const APP = "https://kuandykz.github.io/7play-miniapp/";
 const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json" } });
 type Btn = { t: string; url?: string; web?: string; go?: string };
 type Topic = { k: string; b: string; re: string; text: string; kb: Btn[][] };
-type Info = { menu: string[][]; hello: string; unknown: string; topics: Topic[] };
+type Info = { menu: string[][]; hello: string; unknown: string; ask?: string; topics: Topic[] };
 let cache: Info | null = null, at = 0;
 async function info(): Promise<Info> {
   if (cache && Date.now() - at < 300e3) return cache;
@@ -37,6 +37,7 @@ function match(d: Info, q: string): string {
   if (/^(меню|привет|салам|здравств|добрый|хай|hi|hello|начать|старт)/.test(s) && s.length < 25) return "menu";
   const exact = d.topics.find((t) => t.b.toLowerCase() === s || t.b.toLowerCase().replace(/^\S+\s/, "") === s);
   if (exact) return exact.k;
+  if (d.ask && new RegExp(d.ask, "i").test(s)) return "unknown"; // возраст, консоли — только живой ответ админа
   // больше совпавших слов — точнее тема; при равенстве важнее жалоба, работа, бронь
   const pr = ["review", "job", "book", "prizes", "new", "bar", "pc", "price", "promo", "where", "admin"];
   let best = "unknown", sc = 0;
