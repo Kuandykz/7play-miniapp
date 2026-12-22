@@ -1,0 +1,1 @@
+-- 041–042 (B176, Штаб): club_reviews + name/username/phone/spin; review_visit(), review_pull(), review_add() без outbox. Полный текст применён через MCP 22.12.
