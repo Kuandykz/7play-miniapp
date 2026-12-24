@@ -120,7 +120,7 @@ input:focus{border-color:var(--or)}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v15</span></p></div>
+<div id="app"><div class="spin"></div><p class="sub center">Загружаем кейсы… <span style="opacity:.4">v16</span></p></div>
 <div class="ov" id="ov"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -200,30 +200,57 @@ async function load(silent) {
 }
 // 22.12: гость пришёл из бота («Поделиться номером») — профиля Mini App может не быть, номер и клуб берём по подписи Telegram
 const FROM_BOT = q.get("src") === "bot"; let waitN = 0;
-async function who() {
-  try { const r = await fetch(FN + "-who", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "" }) }); return await r.json(); } catch (_) { return { err: "net" }; }
+async function who(extra = {}) {
+  try { const r = await fetch(FN + "-who", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: tg?.initData || "", ...extra }) }); return await r.json(); } catch (_) { return { err: "net" }; }
 }
 async function startTG() {
   if (!FROM_BOT) return load();
   const w = await who(); if (w.club) S.club = w.club;
-  if (!w.err && !w.ready) { if (shared || q.has("club")) return waitSpin(); if (!w.phone) return askPhone(); } // club в ссылке — только что поделился номером в чате
+  if (!w.err && !w.ready) { // club в ссылке — только что поделился номером в чате
+    if (shared || q.has("club")) return waitSpin(); if (!w.phone) return askPhone(); }
+  if (w.phone && !S.byPhone) { S.phone = w.phone; S.byPhone = true; } // номер уже знаем — не спрашиваем сервер второй раз
   load();
 }
 // 22.12: номер ещё не привязан — просим прямо здесь; контакт уходит в чат бота, бот привязывает номер и открывает вращение
 let shared = false;
 function askPhone() {
-  if (!tg?.requestContact || !tg.isVersionAtLeast?.("6.9")) return needPhone();
+  if (!canShare()) return needPhone();
   $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Крути <span class="o">бесплатно</span></h1>
   <div class="sub" style="font-size:15px">Поделись номером — и получи вращение колеса с выигрышем до 15 000 бонусов.<br><br>По номеру мы найдём твой аккаунт в клубе. Он должен совпадать с номером, на который ты зарегистрирован в клубе.</div><br>
   <button class="btn wide" onclick="share()">📱 Поделиться номером</button></div>`;
 }
-function share() { tg.requestContact((ok) => { if (!ok) return toast("Без номера вращение не открыть"); shared = true; waitN = 0; waitSpin(); }); }
+// 24.12: контакт из Telegram подписан — отдаём его серверу сразу, вращение открывается за пару секунд, без ожидания обмена с таблицей
+function share() {
+  tg.requestContact(async (ok, ev) => {
+    if (!ok) return toast("Без номера вращение не открыть");
+    shared = true; waitN = 0;
+    $("#app").innerHTML = topBar() + `<div class="spin"></div><p class="sub center">Проверяем номер…</p>`;
+    const r = INSTANT && ev?.response ? await who({ action: "link", contact: ev.response }) : {};
+    if (r.ready && r.phone) { S.phone = r.phone; S.byPhone = true; if (r.club) S.club = r.club; hap("success"); return load(); }
+    if (r.err === "noacc") return noAcc();
+    waitSpin();
+  });
+}
+const INSTANT = false; // включить после миграции 043 (spin_link): номер привязывается за пару секунд
+const canShare = () => !!tg?.requestContact && !!tg.isVersionAtLeast?.("6.9");
+function noAcc() {
+  $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Номер <span class="o">не найден</span></h1>
+  <div class="sub" style="font-size:15px">Аккаунта с номером твоего Telegram в клубе нет. Попроси админа указать этот номер в аккаунте или зарегистрироваться — это минута.<br><br>Только что зарегистрировался? Проверь через 5 минут.</div><br>
+  <button class="btn wide" onclick="share()">Проверить ещё раз</button><br><br><button class="btn" onclick="location.href='info.html?s=admin'">Написать админу</button></div>`;
+}
+let waitT = 0;
 function waitSpin() {
-  if (++waitN > 40) return needPhone();
-  $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Готовим <span class="o">вращение</span></h1>
-  <div class="sub" style="font-size:15px">Это займёт до 5 минут. Страницу можно не закрывать — колесо откроется само. Если долго не открывается — посмотри ответ бота в чате.</div><br>
-  <button class="btn" onclick="location.reload()">Проверить</button></div>`;
-  setTimeout(startTG, 15000);
+  clearTimeout(waitT);
+  if (++waitN > 60) return stuck();
+  $("#app").innerHTML = topBar() + `<div class="panel center"><div class="spin" style="margin:6px auto 18px"></div><h1>Готовим <span class="o">вращение</span></h1>
+  <div class="sub" style="font-size:15px">Колесо откроется само, обычно в течение пары минут.${INSTANT && !shared && canShare() ? "<br><br>Не хочешь ждать — подтверди номер, откроется сразу" : ""}</div><br>
+  ${INSTANT && !shared && canShare() ? `<button class="btn wide" onclick="clearTimeout(waitT);share()">Открыть сразу</button>` : ""}</div>`;
+  waitT = setTimeout(startTG, 5000);
+}
+function stuck() {
+  $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Не <span class="o">получилось</span></h1>
+  <div class="sub" style="font-size:15px">Проверь ответ бота в чате: возможно, номер не совпал с аккаунтом в клубе.</div><br>
+  <button class="btn wide" onclick="location.reload()">Попробовать ещё раз</button><br><br><button class="btn" onclick="location.href='info.html?s=admin'">Написать админу</button></div>`;
 }
 function needPhone() {
   $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Кейсы <span class="o">7PLAY</span></h1>
@@ -283,9 +310,9 @@ function casesTab(s) {
     const cur = nb.n + 1, ready = !nb.today && nb.sessMin >= nb.need;
     const st = Array.from({ length: 8 }, (_, i) => { const k = i + 1;
       const cls = k <= nb.n ? "done" : k === cur ? "cur" : (k % 2 === 0 || k === 8) ? "boost" : ""; return `<span class="${cls}">${k === 8 ? "★" : k}</span>`; }).join("");
-    h += `<h2>Кейсы <span class="o">новичка</span></h2><div class="sub">Один кейс за визит · после 60 минут игры · осталось дней: ${nb.left}</div>
+    h += `<h2>Кейсы <span class="o">новичка</span></h2><div class="sub">Один кейс за визит · после 60 минут игры · осталось дней: ${nb.left}<br>Во 2-м, 4-м и 6-м — от 500 бонусов · в 8-м — от 1 000 до 15 000</div>
       <div class="steps">${st}</div>
-      ${caseRow(I.box, `Кейс ${cur} из 8`, `До ${fmt(Math.max(...nb.items.map(amt)))} бонусов`, ready, "nb")}
+      ${caseRow(I.box, `Кейс ${cur} из 8`, `От ${fmt(Math.min(...nb.items.map(amt)))} до ${fmt(Math.max(...nb.items.map(amt)))} бонусов`, ready, "nb")}
       ${chips(nb.items)}
       ${status(ready, nb.today ? "Сегодня открыт · следующий — в следующий визит" : ready ? "Кейс готов — открывай" : `Ещё ${nb.need - Math.max(0, nb.sessMin)} мин игры до кейса`)}`;
   } else if (cs.to > cs.from) { // 22.12 B167: утренний кейс выключен (cases_cfg.morning = [0,0])
@@ -306,7 +333,7 @@ function casesTab(s) {
 function casePrizes(s) {
   const mx = (items) => Math.max(...(items || []).map(amt));
   const cards = [
-    ["★", "Финальный кейс новичка", "8-й визит", s.nbTop || 10000],
+    ["★", "Финальный кейс новичка", "8-й визит", s.nbTop || 15000],
     [I.bag, "Кейс за заказ", "заказ от " + fmt(s.cs.shopNeed) + " ₸", mx(s.cs.shopItems)],
     ...(s.cs.to > s.cs.from ? [[I.sun, "Утренний кейс", String(s.cs.from).padStart(2, "0") + ":00–" + s.cs.to + ":00", mx(s.cs.amItems)]] : []),
   ];
