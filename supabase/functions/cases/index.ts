@@ -16,6 +16,7 @@ type Cfg = {
   test: boolean; names: Record<string, string>; wheel: string[]; wheelW: Record<string, number>; nbW: Record<string, number>[];
   amW: Record<string, number>; shopW: Record<string, number>; morning: [number, number]; shopMin: number; nbCount: number; nbDays: number;
   topup: number; topupDays: number; sessMin: number; dayLimit: number; bigFrom: number; bigDays: number; jackpot: number; burnDays?: number;
+  wheelFirst?: Record<string, number>[]; nbFirst?: Record<string, number>; // 25.12: приветственные призы — первые открытия щедрее обычных
 };
 
 const cors = (req: Request) => {
@@ -39,7 +40,9 @@ function pick(w: Record<string, number>, skip?: (k: string) => boolean) {
   for (const k of keys) { r -= w[k]; if (r < 0) return k; }
   return keys[0];
 }
-const nbTable = (c: Cfg, n: number) => n >= c.nbCount ? c.nbW[2] : n % 2 === 0 ? c.nbW[1] : c.nbW[0];
+const nbTable = (c: Cfg, n: number) => n === 1 && c.nbFirst ? c.nbFirst : n >= c.nbCount ? c.nbW[2] : n % 2 === 0 ? c.nbW[1] : c.nbW[0];
+// Первое вращение за подписку всегда приветственное, даже если гость уже крутил за пополнение; дальше — по счёту вращений
+const wheelTable = (c: Cfg, tg: boolean, u: { spins: number; tgSpins: number }) => c.wheelFirst?.[tg && !u.tgSpins ? 0 : u.spins] ?? c.wheelW;
 const local = () => new Date(Date.now() + 5 * 3600e3);
 const dayStart = () => { const d = local(); d.setUTCHours(0, 0, 0, 0); return new Date(d.getTime() - 5 * 3600e3); };
 const ymd = (offset = 0) => new Date(local().getTime() + offset * 864e5).toISOString().slice(0, 10);
@@ -116,7 +119,7 @@ async function used(phone: string, club: string, c: Cfg) {
   const d0 = dayStart();
   const from = new Date(d0.getTime() - Math.max(c.topupDays, c.bigDays) * 864e5).toISOString();
   const { data } = await db.from("cases_log").select("at, club_id, phone, kind, prize, mode").gte("at", from).neq("mode", "тест");
-  const out = { wheelN: 0, nbN: 0, nbToday: false, dayToday: false, dayTotal: 0, bigRecent: false, tickets: 0 };
+  const out = { wheelN: 0, nbN: 0, nbToday: false, dayToday: false, dayTotal: 0, bigRecent: false, tickets: 0, spins: 0, tgSpins: 0 };
   const wheelFrom = d0.getTime() - (c.topupDays - 1) * 864e5, bigFrom = d0.getTime() - (c.bigDays - 1) * 864e5;
   for (const r of data ?? []) {
     const t = new Date(r.at).getTime();
@@ -130,6 +133,8 @@ async function used(phone: string, club: string, c: Cfg) {
   }
   const { count } = await db.from("cases_log").select("id", { count: "exact", head: true }).eq("phone", phone).eq("kind", "Новичок");
   out.nbN = count ?? 0;
+  const { data: ws } = await db.from("cases_log").select("kind").eq("phone", phone).in("kind", ["Колесо", "Колесо (TG)"]).neq("mode", "тест").limit(50);
+  out.spins = (ws ?? []).length; out.tgSpins = (ws ?? []).filter((x) => x.kind === "Колесо (TG)").length;
   const m0 = local(); m0.setUTCDate(1); m0.setUTCHours(0, 0, 0, 0);
   const { count: tk } = await db.from("cases_log").select("id", { count: "exact", head: true }).eq("phone", phone).neq("kind", "Джекпот").neq("mode", "тест").gte("at", new Date(m0.getTime() - 5 * 3600e3).toISOString());
   out.tickets = tk ?? 0;
@@ -184,19 +189,6 @@ async function myCodes(phone: string) {
     .gte("at", new Date(Date.now() - 7 * 864e5).toISOString()).order("at", { ascending: false }).limit(3);
   return (data ?? []).map((r) => ({ c: r.code, v: r.prize, t: r.kind, tm: new Date(new Date(r.at).getTime() + 5 * 3600e3).toISOString().slice(11, 16) }));
 }
-// Последние выигрыши: отдельно колесо (от 1 000 и призы с бара) и кейсы (от 200), по обоим клубам, за 30 дней.
-async function wins(_club: string) {
-  const KIND: Record<string, string> = { "Новичок": "Кейс новичка", "Утро": "Утренний кейс", "Магазин": "Кейс за заказ", "Колесо": "Колесо", "Колесо (TG)": "Колесо" };
-  const { data } = await db.from("cases_log").select("at, club_id, phone, kind, prize, money").neq("mode", "тест")
-    .gte("at", new Date(Date.now() - 30 * 864e5).toISOString()).order("at", { ascending: false }).limit(3000);
-  const rows = (data ?? []).filter((r) => !TEST.includes(r.phone) && KIND[r.kind]);
-  const pack = (r: any) => ({ p: r.phone.slice(-4), t: KIND[r.kind], v: r.prize, m: r.money, club: r.club_id, at: r.at });
-  const isWheel = (r: any) => r.kind === "Колесо" || r.kind === "Колесо (TG)";
-  return {
-    wheel: rows.filter((r) => isWheel(r) && (r.money || r.prize >= 1000)).slice(0, 6).map(pack),
-    cases: rows.filter((r) => !isWheel(r) && r.prize >= 200).slice(0, 6).map(pack),
-  };
-}
 async function jpWin(phone: string) {
   const { data } = await db.from("cases_jackpot").select("code, month, drawn_at").eq("phone", phone).order("drawn_at", { ascending: false }).limit(1);
   const r = data?.[0];
@@ -215,10 +207,12 @@ async function state(phone: string, club: string) {
   const nb = await nbState(club, phone, u, c);
   if (nb.on) (nb as any).items = Object.keys(nbTable(c, (nb as any).n + 1));
   const cs = await dailyState(club, phone, u, nb, c);
-  const jd = local();
+  const jd = local(), tg = await bonus(phone), wheelLeft = Math.max(0, earned - u.wheelN);
+  const next = wheelLeft || tg.bonus ? wheelTable(c, !wheelLeft, u) : null; // какое вращение будет следующим: сначала за пополнение, потом за подписку
   return {
-    phone, club, wheelLeft: Math.max(0, earned - u.wheelN), nb, cs, codes: await myCodes(phone), wins: await wins(club), tickets: u.tickets,
-    jackpot: c.jackpot, jpWin: await jpWin(phone), jpDate: "1 " + months[(jd.getUTCMonth() + 1) % 12], test: c.test, tg: await bonus(phone),
+    phone, club, wheelLeft, nb, cs, codes: await myCodes(phone), tickets: u.tickets,
+    jackpot: c.jackpot, jpWin: await jpWin(phone), jpDate: "1 " + months[(jd.getUTCMonth() + 1) % 12], test: c.test, tg,
+    welcome: next && next === c.wheelFirst?.[0] ? Math.min(...Object.keys(next).map(amt)) : 0, nbWelcome: c.nbFirst ? Math.min(...Object.keys(c.nbFirst).map(amt)) : 0,
     wheel: c.wheel, names: c.names, burn: c.burnDays ?? 7,
   };
 }
@@ -236,6 +230,7 @@ async function play(phone: string, club: string, kind: string) {
       if (!b.bonus) return { err: "Пополни от 5 000 ₸ — и крути" };
       type = "Колесо (TG)";
     } else limit = c.topupDays * 100 + earned;
+    table = wheelTable(c, type === "Колесо (TG)", u);
   } else if (kind === "nb") {
     const nb: any = await nbState(club, phone, u, c);
     if (!nb.on) return { err: "Кейсы новичка — для новых гостей в первые " + c.nbDays + " дней" };
