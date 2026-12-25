@@ -1,0 +1,5 @@
+# Миграции 043 и 044 — применены 25.12.2026
+Полный SQL: таблица supabase_migrations.schema_migrations в проекте Supabase.
+- `spin_link(phone, chat)` — мгновенная привязка номера; `cases_bonus_guard` — обмен с таблицей не возвращает потраченное вращение.
+- `outbox.photos`, `group_queue`, `group_send`, `guest_label`, `group_top_week` (вт 12:00), `group_promo` (ср 18:00, вс 14:00), `group_weekly` с картинкой (пн 12:00).
+- 044: гость без имени и ника в группе — «Игрок», без цифр телефона.

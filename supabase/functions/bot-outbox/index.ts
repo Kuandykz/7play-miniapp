@@ -1,6 +1,7 @@
 // Отправка уведомлений Mini App от бота @kokshe_7play_bot (очередь outbox). pg_cron каждую минуту.
-// Код самого бота не трогаем: только sendMessage через Bot API.
+// Код самого бота не трогаем: только отправка через Bot API.
 // Правила ТЗ: с 22:00 до 9:00 (Кокшетау) — только срочные; не больше 3 несрочных в день на игрока.
+// photos: имена файлов из docs/img; 1 — фото с подписью, 2+ — альбом (в альбоме Telegram не даёт кнопок).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -26,12 +27,19 @@ Deno.serve(async (req) => {
         .eq("tg_id", m.tg_id).eq("urgent", false).gte("sent_at", since);
       if ((count ?? 0) >= 3) { await db.from("outbox").update({ send_after: new Date(Date.now() + 12 * 3600e3).toISOString() }).eq("id", m.id); continue; }
     }
-    const body: Record<string, unknown> = { chat_id: m.tg_id, text: m.text, disable_web_page_preview: true };
+    const photos = ((m.photos ?? []) as string[]).map((f) => f.startsWith("http") ? f : `${APP}img/${f}`);
+    const body: Record<string, unknown> = { chat_id: m.tg_id };
+    let method = "sendMessage";
+    if (photos.length > 1) { method = "sendMediaGroup"; body.media = photos.map((u, i) => ({ type: "photo", media: u, ...(i ? {} : { caption: m.text }) })); }
+    else if (photos.length) { method = "sendPhoto"; body.photo = photos[0]; body.caption = m.text; }
+    else { body.text = m.text; body.disable_web_page_preview = true; }
+    if (m.thread_id) body.message_thread_id = m.thread_id;
     // web_app — только в личке и только для наших страниц; в группах Telegram разрешает лишь обычные ссылки
-    if (m.thread_id && !body.message_thread_id) body.message_thread_id = m.thread_id;
-    if (m.button?.url) body.reply_markup = { inline_keyboard: [[Number(m.tg_id) > 0 && String(m.button.url).startsWith(APP) ? { text: m.button.text ?? "Открыть", web_app: { url: m.button.url } } : { text: m.button.text ?? "Открыть", url: m.button.url }]] };
-    else if (m.button?.startapp) body.reply_markup = { inline_keyboard: [[{ text: m.button.text ?? "Открыть", web_app: { url: `${APP}?startapp=${encodeURIComponent(m.button.startapp)}` } }]] };
-    const r = await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (method !== "sendMediaGroup") {
+      if (m.button?.url) body.reply_markup = { inline_keyboard: [[Number(m.tg_id) > 0 && String(m.button.url).startsWith(APP) ? { text: m.button.text ?? "Открыть", web_app: { url: m.button.url } } : { text: m.button.text ?? "Открыть", url: m.button.url }]] };
+      else if (m.button?.startapp) body.reply_markup = { inline_keyboard: [[{ text: m.button.text ?? "Открыть", web_app: { url: `${APP}?startapp=${encodeURIComponent(m.button.startapp)}` } }]] };
+    }
+    const r = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (j.ok) { sent++; await db.from("outbox").update({ sent_at: new Date().toISOString(), error: null }).eq("id", m.id); }
     else {

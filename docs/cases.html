@@ -231,7 +231,7 @@ function share() {
     waitSpin();
   });
 }
-const INSTANT = false; // включить после миграции 043 (spin_link): номер привязывается за пару секунд
+const INSTANT = true; // 25.12: номер привязывается за пару секунд (spin_link, миграция 043)
 const canShare = () => !!tg?.requestContact && !!tg.isVersionAtLeast?.("6.9");
 function noAcc() {
   $("#app").innerHTML = topBar() + `<div class="panel center"><h1>Номер <span class="o">не найден</span></h1>
