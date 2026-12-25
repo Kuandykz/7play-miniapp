@@ -310,9 +310,9 @@ function casesTab(s) {
     const cur = nb.n + 1, ready = !nb.today && nb.sessMin >= nb.need;
     const st = Array.from({ length: 8 }, (_, i) => { const k = i + 1;
       const cls = k <= nb.n ? "done" : k === cur ? "cur" : (k % 2 === 0 || k === 8) ? "boost" : ""; return `<span class="${cls}">${k === 8 ? "★" : k}</span>`; }).join("");
-    h += `<h2>Кейсы <span class="o">новичка</span></h2><div class="sub">Один кейс за визит · после 60 минут игры · осталось дней: ${nb.left}<br>Во 2-м, 4-м и 6-м — от 500 бонусов · в 8-м — от 1 000 до 15 000</div>
+    h += `<h2>Кейсы <span class="o">новичка</span></h2><div class="sub">Один кейс за визит · после 60 минут игры · осталось дней: ${nb.left}<br>💎 Редкие кейсы — 2, 4 и 6-й: до 10 000 бонусов, шанс на крупный приз выше<br>👑 Финальный, 8-й — до 15 000</div>
       <div class="steps">${st}</div>
-      ${caseRow(I.box, `Кейс ${cur} из 8`, `От ${fmt(Math.min(...nb.items.map(amt)))} до ${fmt(Math.max(...nb.items.map(amt)))} бонусов`, ready, "nb")}
+      ${caseRow(I.box, `${cur === 8 ? "Финальный кейс" : cur % 2 ? "Кейс" : "Редкий кейс"} ${cur} из 8`, `До ${fmt(Math.max(...nb.items.map(amt)))} бонусов`, ready, "nb")}
       ${chips(nb.items)}
       ${status(ready, nb.today ? "Сегодня открыт · следующий — в следующий визит" : ready ? "Кейс готов — открывай" : `Ещё ${nb.need - Math.max(0, nb.sessMin)} мин игры до кейса`)}`;
   } else if (cs.to > cs.from) { // 22.12 B167: утренний кейс выключен (cases_cfg.morning = [0,0])
