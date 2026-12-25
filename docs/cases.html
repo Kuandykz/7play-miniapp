@@ -354,13 +354,6 @@ function wheelPrizes(s) {
   return `<h2>Главные <span class="o">призы</span></h2><div class="sub">Что можно выиграть за одно вращение</div>
   <div class="prizes">${cards.map(([ic, t, d, v, u]) => `<div class="prz"><div class="ic">${ic}</div><div style="min-width:0"><b>${t}</b><span>${d}</span></div><i>${v}<small>${u}</small></i></div>`).join("")}</div>`;
 }
-// Последние выигрыши — вид как на старой странице, но только крупные (от 1 000) и призы с бара
-function winsList(list, showType = true) {
-  list = Array.isArray(list) ? list : [];
-  if (!list.length) return "";
-  return `<h2>Последние <span class="o">выигрыши</span></h2>${list.map((x) => `<div class="wrow"><b>…${x.p}</b><span>${[showType ? x.t : "", CL[x.club] || ""].filter(Boolean).join(" · ")}</span><i>${x.m ? (x.v === 650 ? "Сникерс" : x.v === 950 ? "Gorilla" : "приз") : fmt(x.v)}</i></div>`).join("")}`;
-}
-
 function side(s) {
   const t = s.tickets;
   return `<div class="panel">
