@@ -376,8 +376,22 @@ function render() {
 }
 function setTab(t) { S.tab = t; render(); }
 
+// 27.12: промокод действует только в одном клубе — в Telegram гость выбирает клуб до вращения
+function askClub() {
+  const o = S.club === "sul" ? "auel" : "sul", ov = $("#ov");
+  ov.innerHTML = `<div class="modal"><div class="k">В каком клубе заберёшь приз?</div>
+    <div class="hint" style="margin-top:12px">Промокод будет действовать только в этом клубе</div>
+    <button class="btn wide" onclick="setClub('${S.club}')">${CL[S.club]}</button>
+    <button class="btn white wide" onclick="setClub('${o}')">${CL[o]}</button></div>`;
+  ov.style.display = "flex";
+}
+async function setClub(c) {
+  $("#ov").style.display = "none"; const same = c === S.club; S.club = c; S.clubOk = true;
+  if (!same) { await load(true); if (!S.st || !(S.st.wheelLeft + (S.st.tg?.bonus ? 1 : 0) > 0)) { S.clubOk = false; return toast(`На клуб ${CL[c]} сейчас нет вращений`); } }
+  spin();
+}
 async function spin() {
-  if (S.busy) return; S.busy = true; $("#spinb").disabled = true; $("#spinb").textContent = "Крутим…";
+  if (S.busy) return; if (inTG && !S.clubOk) return askClub(); S.busy = true; $("#spinb").disabled = true; $("#spinb").textContent = "Крутим…";
   const r = await call("play", { kind: "wheel" });
   if (r.err) { S.busy = false; toast(r.err); return load(); }
   const n = S.st.wheel.length, a = 360 / n;
