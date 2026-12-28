@@ -13,3 +13,4 @@
 - 050 (28.12): группа — выигрыши от 5 000, 2 поста в день (`group_slot`), розыгрыш (`group_jackpot`), срок поста `group_queue.until`; `group_friday` не зависит от числа выигрышей.
 - 051 (28.12): `cases_bonus.linked_at` — когда гость поделился номером (B224).
 - 052 (28.12): опросы группы — таблица `group_polls`, функция `group-poll`, выход через `group_slot`, закрытие и подсчёт `group_poll_close` (B230).
+- 053 (28.12): вопрос гостю после приза — `guest_polls`, `guest_poll_answers` (один ответ на номер), итоги `guest_poll_results`, функция `guest-poll` (B230). Опрос 0 — тестовый.

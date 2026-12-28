@@ -111,6 +111,9 @@ input:focus{border-color:var(--or)}
 .modal .v{font-size:64px;font-weight:900;color:var(--or);letter-spacing:-.03em;line-height:1;margin-top:10px}
 .modal .u{font-size:16px;font-weight:900;text-transform:uppercase;margin-top:6px}
 .modal .code{border:2px dashed var(--or);border-radius:999px;padding:16px;font-size:32px;font-weight:900;letter-spacing:.14em;margin-top:22px;user-select:all}
+.poll{max-height:92vh;overflow:auto}.poll h3{font-size:22px;font-weight:900;margin:10px 0 16px;line-height:1.2;text-transform:none}
+.popt{display:block;width:100%;margin-top:8px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#242429;color:#fff;font:700 15px Montserrat;cursor:pointer}.popt:active{border-color:var(--or)}
+.poll textarea{width:100%;box-sizing:border-box;border-radius:16px;border:1px solid var(--line);background:#0F0F12;color:#fff;font:600 16px Montserrat;padding:14px;resize:none}.poll .skip{margin-top:16px}
 .modal .hint{font-size:13px}.modal .hint b{color:#fff}
 .spin{width:38px;height:38px;border:4px solid #2c2c33;border-top-color:var(--or);border-radius:50%;animation:s 1s linear infinite;margin:60px auto 14px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -437,7 +440,33 @@ function showWin(r) {
     <button class="btn wide" onclick="closeWin()">Понятно</button></div>`;
   ov.style.display = "flex";
 }
-function closeWin() { $("#ov").style.display = "none"; load(); }
+function closeWin() { $("#ov").style.display = "none"; load(); askPoll(); }
+// Один вопрос после приза (B230): ответил — больше не показываем, закрыл — спросим в следующий раз
+let poll = null;
+async function pollApi(d) {
+  try { const r = await fetch(FN.replace(/cases$/, "guest-poll"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: S.st?.phone || S.phone, club: S.club, ...d }) }); return await r.json(); } catch (_) { return { err: "net" }; }
+}
+async function askPoll() {
+  const p = await pollApi({ action: "get" });
+  if (!p.id || S.busy || $("#ov").style.display === "flex") return;
+  poll = p; const last = p.options.length - 1; // порядок ответов случайный, «Другое» всегда внизу
+  const idx = p.options.map((_, i) => i).filter((i) => i !== last).sort(() => Math.random() - .5).concat(last);
+  $("#ov").innerHTML = `<div class="modal poll"><div class="k">Один вопрос</div><h3>${p.question}</h3>
+    ${idx.map((i) => `<button class="popt" onclick="${i === last ? "pollOther()" : `pollSend(${i})`}">${p.options[i]}</button>`).join("")}
+    <button class="skip" onclick="pollClose()">Не сейчас</button></div>`;
+  $("#ov").style.display = "flex";
+}
+function pollClose() { $("#ov").style.display = "none"; }
+function pollOther() {
+  $(".poll").innerHTML = `<div class="k">Один вопрос</div><h3>Расскажи почему</h3><textarea id="pnote" maxlength="200" rows="3" placeholder="Пара слов"></textarea>
+    <button class="btn wide" onclick="pollSend(${poll.options.length - 1}, $('#pnote').value)">Отправить</button><button class="skip" onclick="pollClose()">Не сейчас</button>`;
+  $("#pnote").focus();
+}
+async function pollSend(i, note) {
+  document.querySelectorAll(".poll button").forEach((b) => b.disabled = true);
+  const r = await pollApi({ action: "answer", id: poll.id, option: i, note });
+  $(".poll").innerHTML = `<h3>${r.err ? "Не получилось отправить" : "Спасибо за ответ 🙌"}</h3><button class="btn wide" onclick="pollClose()">Закрыть</button>`;
+}
 function copy(c) { (navigator.clipboard?.writeText(c) || Promise.reject()).then(() => toast("Код скопирован")).catch(() => toast("Код: " + c)); }
 
 if (inTG) startTG(); else loginView();
