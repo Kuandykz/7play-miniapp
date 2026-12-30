@@ -1,7 +1,7 @@
 // Отправка уведомлений Mini App от бота @kokshe_7play_bot (очередь outbox). pg_cron каждую минуту.
 // Код самого бота не трогаем: только отправка через Bot API.
 // Правила ТЗ: с 22:00 до 9:00 (Кокшетау) — только срочные; не больше 3 несрочных в день на игрока.
-// photos: имена файлов из docs/img; 1 — фото с подписью, 2+ — альбом (в альбоме Telegram не даёт кнопок).
+// photos: имена файлов из docs/img; 1 — фото с подписью, 2+ — альбом (в альбоме Telegram не даёт кнопок); один .mp4 — вертикальное видео с подписью (до 20 МБ).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -31,6 +31,7 @@ Deno.serve(async (req) => {
     const body: Record<string, unknown> = { chat_id: m.tg_id };
     let method = "sendMessage";
     if (photos.length > 1) { method = "sendMediaGroup"; body.media = photos.map((u, i) => ({ type: "photo", media: u, ...(i ? {} : { caption: m.text }) })); }
+    else if (photos[0]?.endsWith(".mp4")) { method = "sendVideo"; body.video = photos[0]; body.caption = m.text; body.supports_streaming = true; body.width = 1080; body.height = 1920; }
     else if (photos.length) { method = "sendPhoto"; body.photo = photos[0]; body.caption = m.text; }
     else { body.text = m.text; body.disable_web_page_preview = true; }
     if (m.thread_id) body.message_thread_id = m.thread_id;
